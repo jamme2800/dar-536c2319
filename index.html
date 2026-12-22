@@ -62,10 +62,10 @@
   .tabs button{flex:1;padding:10px 4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:15px}
   .tabs button.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
   .amt{background:#fff8e1;border-bottom:1px solid #f0e0a8;padding:9px 12px;text-align:center;font-weight:700}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid{display:flex;flex-direction:column;gap:10px}
   .cell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer}
   .cell:active{background:var(--pri2)}
-  .cell b{display:block;font-size:20px;direction:ltr;letter-spacing:1px}
+  .cell b{display:block;font-size:20px}
   .cell span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
   .gear{display:block;margin:26px auto 0;border:0;background:none;color:var(--mute);font-size:15px;cursor:pointer}
   .big{font-size:28px;text-align:center;letter-spacing:6px;direction:ltr}
@@ -216,7 +216,7 @@ function chatScreen(o){
 }
 
 
-var CELLS = [["4100", "الجبل الأخضر"], ["2493", "السيب"], ["7624", "بوشر"], ["1287", "السيب"], ["1489", "أدم"], ["5965", "بهلا"], ["9470", "بدبد"], ["7851", "بوشر"], ["4906", "أدم"], ["6104", "نزوى"], ["8636", "قريات"], ["5896", "بدبد"], ["9807", "بوشر"], ["8094", "مسقط"], ["6821", "إزكي"], ["9497", "بهلا"], ["9817", "قريات"], ["6905", "بوشر"], ["7812", "مسقط"], ["3768", "الحمراء"], ["9834", "قريات"], ["4987", "مطرح"], ["2780", "مسقط"], ["9924", "مسقط"], ["7713", "بوشر"], ["8321", "بدبد"], ["6561", "إزكي"], ["9438", "بهلا"], ["5702", "الحمراء"], ["9195", "نزوى"]];
+var CELLS = [["طارق", "الجبل الأخضر"], ["محمد", "السيب"], ["ماجد", "بوشر"], ["سعيد", "السيب"], ["علي", "أدم"], ["أحمد", "بهلا"], ["هلال", "بدبد"], ["سالم", "بوشر"], ["يوسف", "أدم"], ["سيف", "نزوى"], ["محمد", "قريات"], ["هيثم", "بدبد"], ["محمد", "بوشر"], ["فيصل", "مسقط"], ["منصور", "إزكي"], ["زاهر", "بهلا"], ["مازن", "قريات"], ["أحمد", "بوشر"], ["سلطان", "مسقط"], ["مالك", "الحمراء"], ["بدر", "قريات"], ["سليمان", "مطرح"], ["سعيد", "مسقط"], ["حمود", "مسقط"], ["حمد", "بوشر"], ["خالد", "بدبد"], ["عمر", "إزكي"], ["عبدالله", "بهلا"], ["ناصر", "الحمراء"], ["راشد", "نزوى"]];
 function tooLong(s){
   s = String(s).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d)});
   return /[0-9]([\s.,_\/-]*[0-9]){8}/.test(s);
