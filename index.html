@@ -69,6 +69,10 @@
   .cell span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
   .box.new{border:2px solid var(--pri);position:relative}
   .box.new:after{content:"رسالة جديدة";position:absolute;top:8px;left:10px;background:var(--pri);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}
+  .msgs,.m,.m *,.viewer,.viewer img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .m img,.viewer img{pointer-events:auto;-webkit-user-drag:none}
+  #shield{position:fixed;inset:0;background:#111;color:#fff;display:none;align-items:center;justify-content:center;z-index:100;font-size:18px}
+  #shield.on{display:flex}
   .gear{display:block;margin:26px auto 0;border:0;background:none;color:var(--mute);font-size:15px;cursor:pointer}
   .big{font-size:28px;text-align:center;letter-spacing:6px;direction:ltr}
 </style>
@@ -147,6 +151,19 @@ function viewer(src){
 }
 
 /* ---------- generic chat screen ---------- */
+/* protection: no save/copy, cover when leaving the page */
+document.addEventListener("contextmenu", function(e){ if(e.target.closest && e.target.closest(".msgs,.viewer")) e.preventDefault(); }, true);
+document.addEventListener("copy", function(e){ var sel=window.getSelection&&String(window.getSelection()); if(sel && !(document.activeElement && document.activeElement.id==="tx")) e.preventDefault(); }, true);
+document.addEventListener("dragstart", function(e){ if(e.target.tagName==="IMG") e.preventDefault(); }, true);
+var shield=document.createElement("div"); shield.id="shield"; shield.textContent="🔒";
+document.addEventListener("DOMContentLoaded", function(){ document.body.appendChild(shield); });
+if(document.body) document.body.appendChild(shield);
+function cover(on){ shield.classList.toggle("on", !!on); }
+window.addEventListener("blur", function(){ cover(true); });
+window.addEventListener("pagehide", function(){ cover(true); });
+document.addEventListener("visibilitychange", function(){ cover(document.hidden); });
+window.addEventListener("focus", function(){ cover(false); });
+window.addEventListener("pageshow", function(){ if(!document.hidden) cover(false); });
 var AC=null;
 function unlockAudio(){ try{ if(!AC){ var C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); } if(AC && AC.state==="suspended") AC.resume(); }catch(e){} }
 document.addEventListener("click", unlockAudio, true);
@@ -205,7 +222,7 @@ function chatScreen(o){
     if(seen[m.id]) return; seen[m.id]=1;
     var d = document.createElement("div"); d.className = "m"+(m.mine?" mine":"");
     if(m.img){
-      var im = document.createElement("img"); im.alt="صورة"; d.appendChild(im);
+      var im = document.createElement("img"); im.alt="صورة"; im.draggable=false; d.appendChild(im);
       var load = imgCache[m.img] ? Promise.resolve(imgCache[m.img]) : o.getImg(m.img);
       load.then(function(data){ if(data){ imgCache[m.img]=data; var nb=nearBottom(); im.src=data; im.onload=function(){ if(nb) box.scrollTop=box.scrollHeight; }; im.onclick=function(){ viewer(data); }; } });
     }
