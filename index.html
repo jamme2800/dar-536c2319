@@ -141,6 +141,28 @@ function stopPoll(){ if(timer){ clearInterval(timer); timer=null; } }
 function blank(){ stopPoll(); stopWatch1(); document.body.className=""; document.title=""; app.innerHTML=""; }
 var CFG = {title:"",box1:"",box2:"",box3:"",lbl_note:"",lbl_amount:"",lbl_recv:"",lbl_other:""};
 var ME = null;
+var DEF = [
+  ["st_btn","زر الإعدادات في الصفحة الرئيسية","⚙ الإعدادات"],
+  ["exit","زر الخروج في المحادثة الخاصة","خروج"],
+  ["sys1","تنبيه أعلى المحادثة الخاصة","عند الضغط على «خروج» تُحذف كل رسائل هذه المحادثة عند الطرفين."],
+  ["exit_q","سؤال التأكيد عند الخروج","عند الخروج تُحذف كل رسائل هذه المحادثة عند الطرفين. هل تريد الخروج؟"],
+  ["sub_on","تحت اسم المحادثة الخاصة (بعد دخول الهاتفين)","متصل بالطرف الآخر"],
+  ["sub_wait","تحت اسم المحادثة الخاصة (قبل دخول الهاتف الثاني)","بانتظار دخول الهاتف الثاني إلى الموقع"],
+  ["ph","النص داخل خانة كتابة الرسالة","اكتب رسالة"],
+  ["f_gender","سؤال الجنس","حدد نوع جنسك:"],
+  ["f_m","زر ذكر","ذكر"],
+  ["f_f","زر أنثى","أنثى"],
+  ["f_age","سؤال العمر","حدد العمر (اختياري):"],
+  ["f_goal","سؤال الهدف","الهدف من دخول الموقع:"],
+  ["f_recv","زر الاستلام","استلام الأموال"],
+  ["f_pay","زر الدفع","دفع الأموال"],
+  ["f_amnote","ملاحظة تحت خانة المبلغ","ثلاثة أرقام كحد أقصى، بالريال"],
+  ["f_next","زر التالي","التالي"],
+  ["cur","العملة بعد المبلغ","ريال"],
+  ["other","تحت اسم المحادثة في الخانات الثلاثين","الطرف الآخر"],
+  ["yrs","كلمة العمر بعد الرقم","سنة"]
+];
+function t(k){ var x = CFG.texts && CFG.texts[k]; if(x) return x; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][2]; return ""; }
 
 function fmt(at){ try{ var d=new Date(at); return d.toLocaleTimeString("ar-OM",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } }
 
@@ -228,7 +250,7 @@ function chatScreen(o){
     '<div id="bn"></div><div class="msgs" id="msgs">'+(o.sysNote?'<div class="sys">'+esc(o.sysNote)+'</div>':'')+'</div>'+
     '<div class="emo" id="emo"></div>'+
     '<div class="bar"><div class="pill"><button class="ib" id="eb" aria-label="إيموجي">😊</button>'+
-    '<textarea id="tx" rows="1" placeholder="اكتب رسالة"></textarea>'+
+    '<textarea id="tx" rows="1" placeholder="'+esc(t("ph"))+'"></textarea>'+
     '<button class="ib" id="pb" aria-label="صورة">📷</button></div>'+
     '<button class="ib send" id="sb" aria-label="إرسال">➤</button></div>'+
     '<input type="file" id="fi" accept="image/*" style="display:none"></div>');
@@ -318,7 +340,7 @@ function home(){
   h('<div class="wrap"><h1>'+esc(CFG.title)+'</h1>'+
     '<button class="box" id="b1">'+esc(CFG.box1)+'</button>'+
     '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
-    (ME?'<button class="gear" id="st">⚙ الإعدادات</button>':'')+'</div>');
+    (ME?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
   $("#b1").onclick = function(){ ME ? pairChat() : join(pairChat); };
   $("#b2").onclick = function(){ ME ? formPage() : join(formPage); };
@@ -369,17 +391,17 @@ function pairChat(){
   var R = room("1");
   stopWatch1(); store.set("site_new1",""); document.title = CFG.title || "";
   chatScreen({
-    title: CFG.box1, sub: "", back: home, backLabel: "خروج",
-    sysNote: "عند الضغط على «خروج» تُحذف كل رسائل هذه المحادثة عند الطرفين.",
+    title: CFG.box1, sub: "", back: home, backLabel: t("exit"),
+    sysNote: t("sys1"),
     onSeen: function(id){ if(id>seen1()) store.set("site_seen1",id); },
     onExit: function(){
-      if(!confirm("عند الخروج تُحذف كل رسائل هذه المحادثة عند الطرفين. هل تريد الخروج؟")) return;
+      if(!confirm(t("exit_q"))) return;
       stopPoll();
       dev("clear1",{}).then(function(r){ if(r && r.ok){ home(); } else alert("لم تُحذف الرسائل، حاول مرة أخرى"); })
         .catch(function(e){ if(String(e.message)!=="blocked") alert("تعذر الاتصال، لم تُحذف الرسائل"); });
     },
     load: function(after){ return R.load(after).then(function(r){
-      if(r.ok) r.sub = r.locked ? "متصل بالطرف الآخر" : "بانتظار دخول الهاتف الثاني إلى الموقع";
+      if(r.ok) r.sub = r.locked ? t("sub_on") : t("sub_wait");
       return r; }); },
     send: R.send, getImg: R.getImg
   });
@@ -390,14 +412,14 @@ function formPage(){
   var g = store.get("site_g") || "", age = store.get("site_age") || "", pu = store.get("site_pu") || "", am = store.get("site_am") || "", nt = store.get("site_nt") || "";
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box2)+'</div></div>'+
     '<div class="wrap"><div class="card">'+
-    '<label>حدد نوع جنسك:</label><div class="seg" id="sg"><button type="button" data-v="m">ذكر</button><button type="button" data-v="f">أنثى</button></div>'+
-    '<label for="age">حدد العمر (اختياري):</label><input class="field" id="age" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="'+esc(age)+'">'+
-    '<label>الهدف من دخول الموقع:</label><div class="seg" id="sp"><button type="button" data-v="recv">استلام الأموال</button><button type="button" data-v="pay">دفع الأموال</button></div>'+
+    '<label>'+esc(t("f_gender"))+'</label><div class="seg" id="sg"><button type="button" data-v="m">'+esc(t("f_m"))+'</button><button type="button" data-v="f">'+esc(t("f_f"))+'</button></div>'+
+    '<label for="age">'+esc(t("f_age"))+'</label><input class="field" id="age" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="'+esc(age)+'">'+
+    '<label>'+esc(t("f_goal"))+'</label><div class="seg" id="sp"><button type="button" data-v="recv">'+esc(t("f_recv"))+'</button><button type="button" data-v="pay">'+esc(t("f_pay"))+'</button></div>'+
     '<div id="amw" style="display:none"><label for="nt">'+esc(CFG.lbl_note)+'</label>'+
     '<textarea class="field" id="nt" rows="3" maxlength="300">'+esc(nt)+'</textarea>'+
     '<label for="am">'+esc(CFG.lbl_amount)+'</label>'+
-    '<input class="field big" id="am" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="'+esc(am)+'"><div class="note">ثلاثة أرقام كحد أقصى، بالريال</div></div>'+
-    '<button class="btn" id="nx">التالي</button><div class="err" id="err"></div></div></div>');
+    '<input class="field big" id="am" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="'+esc(am)+'"><div class="note">'+esc(t("f_amnote"))+'</div></div>'+
+    '<button class="btn" id="nx">'+esc(t("f_next"))+'</button><div class="err" id="err"></div></div></div>');
   $(".back").onclick = home;
   function seg(id,get,set){
     var bs = app.querySelectorAll("#"+id+" button");
@@ -430,13 +452,14 @@ function formPage(){
     }).catch(function(){ if($("#nx")){ $("#nx").disabled=false; $("#err").textContent="تعذر الاتصال، تأكد من الإنترنت"; } });
   };
 }
+function cells(){ return (CFG.cells && CFG.cells.length===30) ? CFG.cells : CELLS; }
 function cellsPage(){
-  stopPoll();
+  stopPoll(); var CL = cells();
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box3)+'</div></div>'+
-    '<div class="wrap"><div class="grid">'+CELLS.map(function(c,i){
+    '<div class="wrap"><div class="grid">'+CL.map(function(c,i){
       return '<div class="cell" data-i="'+i+'"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'; }).join("")+'</div></div>');
   $(".back").onclick = formPage;
-  app.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ room2Chat(CELLS[+el.getAttribute("data-i")]); }; });
+  app.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ room2Chat(CL[+el.getAttribute("data-i")]); }; });
 }
 function room2Chat(c){
   var R = room("2");
@@ -444,12 +467,12 @@ function room2Chat(c){
     title: c[0]+" · "+c[1], sub: "", back: cellsPage,
     load: function(after){ return R.load(after).then(function(r){
       if(r.ok){
-        r.sub = r.other_gender ? ("الطرف الآخر: "+(r.other_gender==="f"?"أنثى":"ذكر")+(r.other_age?("، "+r.other_age+" سنة"):"")) : "الطرف الآخر";
+        r.sub = r.other_gender ? (t("other")+": "+(r.other_gender==="f"?t("f_f"):t("f_m"))+(r.other_age?("، "+r.other_age+" "+t("yrs")):"")) : t("other");
         var b = [];
         if(r.my_note) b.push(r.my_note);
-        if(r.my_recv!=null) b.push(CFG.lbl_recv+": "+r.my_recv+" ريال");
+        if(r.my_recv!=null) b.push(CFG.lbl_recv+": "+r.my_recv+" "+t("cur"));
         if(r.other_note) b.push(r.other_note);
-        if(r.other_recv!=null) b.push(CFG.lbl_other+": "+r.other_recv+" ريال");
+        if(r.other_recv!=null) b.push(CFG.lbl_other+": "+r.other_recv+" "+t("cur"));
         r.banner = b;
       }
       return r; }); },
@@ -498,25 +521,45 @@ function admHome(tab){
     app.querySelectorAll(".tabs button").forEach(function(b){ b.classList.toggle("sel", b.getAttribute("data-t")===tab); b.onclick=function(){ admHome(b.getAttribute("data-t")); }; });
     var tb = $("#tb");
     if(tab==="cfg"){
-      tb.innerHTML = '<div class="card">'+
-        '<label for="c0">عنوان الصفحة</label><input class="field" id="c0" maxlength="80">'+
-        '<label for="c1">اسم الخانة الأولى</label><input class="field" id="c1" maxlength="60">'+
-        '<label for="c2">اسم الخانة الثانية</label><input class="field" id="c2" maxlength="60">'+
-        '<label for="c3">اسم الخانة الثالثة (عنوان صفحة الخانات الثلاثين)</label><input class="field" id="c3" maxlength="60">'+
-        '<label for="c4">عنوان خانة النص (فوق خانة المبلغ)</label><input class="field" id="c4" maxlength="120">'+
-        '<label for="c5">عنوان خانة المبلغ</label><input class="field" id="c5" maxlength="120">'+
-        '<label for="c6">العبارة قبل مبلغك في المحادثة</label><input class="field" id="c6" maxlength="60">'+
-        '<label for="c7">العبارة قبل مبلغ الطرف الآخر في المحادثة</label><input class="field" id="c7" maxlength="60">'+
-        '<button class="btn" id="sv">حفظ</button><div class="err" id="m"></div></div>'+
-        '<div class="card"><label for="np">تغيير كلمة مرور الإعدادات</label><input class="field" id="np" type="password" autocomplete="new-password">'+
+      var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
+        lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
+      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","st_btn"]],
+        ["المحادثة الخاصة",["exit","sys1","exit_q","sub_on","sub_wait","ph"]],
+        ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_goal","f_recv","f_pay","lbl_note","lbl_amount","f_amnote","f_next"]],
+        ["محادثة الخانات الثلاثين",["box3","other","yrs","lbl_recv","lbl_other","cur"]]];
+      function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
+      function val(k){ return COLS[k] ? (r.cfg[k]||"") : ((r.cfg.texts&&r.cfg.texts[k])||t(k)); }
+      var html = '<div class="note" style="margin:0 0 12px">كل خانة فيها النص الحالي. امسحه واكتب الجديد، ثم اضغط «حفظ». الخانة الفارغة ترجع للنص الأصلي.</div>';
+      GROUPS.forEach(function(g){
+        html += '<div class="card"><div style="font-weight:800;font-size:17px;color:var(--pri)">'+esc(g[0])+'</div>';
+        g[1].forEach(function(k){ var long = (k==="sys1"||k==="exit_q");
+          html += '<label for="k_'+k+'">'+esc(lab(k))+'</label>'+(long?'<textarea class="field" rows="2"':'<input class="field"')+' id="k_'+k+'" maxlength="'+(COLS[k]?COLS[k][1]:300)+'" data-k="'+k+'">'+(long?'</textarea>':''); });
+        html += '</div>';
+      });
+      var CL = cells();
+      html += '<div class="card"><div style="font-weight:800;font-size:17px;color:var(--pri)">الخانات الثلاثون (الاسم والولاية)</div>';
+      CL.forEach(function(c,i){ html += '<label>الخانة '+(i+1)+'</label><div style="display:flex;gap:8px"><input class="field" id="cn'+i+'" maxlength="40" placeholder="الاسم"><input class="field" id="cw'+i+'" maxlength="40" placeholder="الولاية"></div>'; });
+      html += '</div>';
+      html += '<div style="position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom))"><button class="btn" id="sv" style="margin:0">حفظ</button><div class="err" id="m"></div></div>';
+      html += '<div class="card"><label for="np">تغيير كلمة مرور الإعدادات</label><input class="field" id="np" type="password" autocomplete="new-password">'+
         '<button class="btn ghost" id="cp">تغيير</button><div class="err" id="m2"></div>'+
         '<button class="btn ghost" id="lo">تسجيل الخروج من الإعدادات</button></div>';
-      $("#c0").value=r.cfg.title; $("#c1").value=r.cfg.box1; $("#c2").value=r.cfg.box2; $("#c3").value=r.cfg.box3;
-      $("#c4").value=r.cfg.lbl_note||""; $("#c5").value=r.cfg.lbl_amount||""; $("#c6").value=r.cfg.lbl_recv||""; $("#c7").value=r.cfg.lbl_other||"";
+      tb.innerHTML = html;
+      tb.querySelectorAll("[data-k]").forEach(function(el){ el.value = val(el.getAttribute("data-k")); });
+      CL.forEach(function(c,i){ $("#cn"+i).value=c[0]; $("#cw"+i).value=c[1]; });
       $("#sv").onclick=function(){
-        adm("adm_cfg",{title:$("#c0").value,box1:$("#c1").value,box2:$("#c2").value,box3:$("#c3").value,lbl_note:$("#c4").value,lbl_amount:$("#c5").value,lbl_recv:$("#c6").value,lbl_other:$("#c7").value}).then(function(x){
-          if(x.ok){ [["lbl_note","c4"],["lbl_amount","c5"],["lbl_recv","c6"],["lbl_other","c7"]].forEach(function(k){ CFG[k[0]]=$("#"+k[1]).value.trim()||CFG[k[0]]; }); CFG.title=$("#c0").value.trim()||CFG.title; CFG.box1=$("#c1").value.trim()||CFG.box1; CFG.box2=$("#c2").value.trim()||CFG.box2; CFG.box3=$("#c3").value.trim()||CFG.box3; document.title=CFG.title; }
-          $("#m").style.color = x.ok ? "var(--pri)" : ""; $("#m").textContent = x.ok ? "تم الحفظ" : "لم يتم الحفظ"; });
+        var p = {texts:{}}, cl = [];
+        tb.querySelectorAll("[data-k]").forEach(function(el){ var k=el.getAttribute("data-k"), v=el.value.trim();
+          if(COLS[k]) p[k]=v; else { var d=""; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) d=DEF[i][2]; if(v && v!==d) p.texts[k]=v; } });
+        for(var i=0;i<30;i++) cl.push([$("#cn"+i).value.trim(), $("#cw"+i).value.trim()]);
+        p.cells = cl;
+        if(tb.querySelectorAll("[data-k]").length && Array.prototype.some.call(tb.querySelectorAll("[data-k]"),function(el){ return tooLong(el.value); })){ $("#m").textContent="لا يمكن كتابة رقم أطول من 8 أرقام"; return; }
+        $("#sv").disabled = true;
+        adm("adm_cfg",p).then(function(x){
+          $("#sv").disabled = false;
+          $("#m").style.color = x.ok ? "var(--pri)" : ""; $("#m").textContent = x.ok ? "تم الحفظ" : "لم يتم الحفظ";
+          if(x.ok) return dev("boot",{}).then(function(b){ if(b && b.ok){ CFG=b.cfg; document.title=CFG.title||""; } });
+        }).catch(function(){ if($("#sv")){ $("#sv").disabled=false; $("#m").textContent="تعذر الاتصال"; } });
       };
       $("#cp").onclick=function(){
         var np=$("#np").value; if(np.length<6){ $("#m2").textContent="6 أحرف على الأقل"; return; }
