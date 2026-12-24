@@ -290,9 +290,13 @@ function home(){
     '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
     (ME?'<button class="gear" id="st">⚙ الإعدادات</button>':'')+'</div>');
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
-  $("#b1").onclick = function(){ ME ? pairChat() : codePage(); };
-  $("#b2").onclick = function(){ ME ? formPage() : needReg(); };
+  $("#b1").onclick = function(){ ME ? pairChat() : join(pairChat); };
+  $("#b2").onclick = function(){ ME ? formPage() : join(formPage); };
   if(ME) $("#st").onclick = admin;
+}
+function join(next){
+  dev("join",{}).then(function(r){ if(r && r.ok){ ME = r.me; next(); } else alert("تعذر الدخول، حاول مرة أخرى"); })
+    .catch(function(e){ if(String(e.message)!=="blocked") alert("تعذر الاتصال، تأكد من الإنترنت"); });
 }
 function needReg(){
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box2)+'</div></div>'+
@@ -345,7 +349,7 @@ function pairChat(){
         .catch(function(e){ if(String(e.message)!=="blocked") alert("تعذر الاتصال، لم تُحذف الرسائل"); });
     },
     load: function(after){ return R.load(after).then(function(r){
-      if(r.ok) r.sub = r.locked ? ("الطرف الآخر: "+r.label) : ("رقمك: "+r.label+"، بانتظار دخول الطرف الثاني بنفس الرقم");
+      if(r.ok) r.sub = r.locked ? "متصل بالطرف الآخر" : "بانتظار دخول الهاتف الثاني إلى الموقع";
       return r; }); },
     send: R.send, getImg: R.getImg
   });
@@ -480,11 +484,11 @@ function admHome(tab){
       $("#lo").onclick=function(){ S=""; store.del("site_adm"); home(); };
     } else {
       var p = r.pair, st;
-      if(p.locked) st = "الموقع مقفل على هاتفين. الرقم المستخدم: "+esc(p.label);
-      else if(p.a) st = "دخل الطرف الأول بالرقم "+esc(p.label)+"، وبانتظار الطرف الثاني";
+      if(p.locked) st = "الموقع مقفل على هاتفين.";
+      else if(p.a) st = "دخل الهاتف الأول، وبانتظار الهاتف الثاني";
       else st = "لم يدخل أحد بعد";
       tb.innerHTML = '<div class="card"><div style="line-height:1.8">'+st+'</div>'+
-        '<div class="note">إعادة الضبط تمسح المحادثتين وصورهما، وتفتح الموقع من جديد لأول هاتفين يدخلان بالرقم.</div>'+
+        '<div class="note">إعادة الضبط تمسح المحادثتين وصورهما، وتفتح الموقع من جديد لأول هاتفين يضغطان على أي خانة.</div>'+
         '<button class="btn bad" id="rs">إعادة ضبط الخانة الأولى</button></div>';
       $("#rs").onclick=function(){
         if(!confirm("سيتم مسح المحادثتين وصورهما نهائيًا وفتح الموقع لهاتفين جديدين. متأكد؟")) return;
