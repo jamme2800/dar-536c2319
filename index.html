@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#008069">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title></title>
@@ -75,6 +76,29 @@
   #shield.on{display:flex}
   .gear{display:block;margin:26px auto 0;border:0;background:none;color:var(--mute);font-size:15px;cursor:pointer}
   .big{font-size:28px;text-align:center;letter-spacing:6px;direction:ltr}
+
+  /* WhatsApp-like chat (mobile first) */
+  .chat{position:fixed;left:0;right:0;top:0;height:100%;max-width:none;background:#efeae2;
+    background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:18px 18px}
+  .chat .top{background:#008069;color:#fff;border:0;gap:8px;padding:8px 8px;padding-top:calc(8px + env(safe-area-inset-top));min-height:58px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .chat .top .back{color:#fff;min-width:44px;min-height:44px}
+  .chat .top .av{width:40px;height:40px;border-radius:50%;background:#dfe5e7;color:#54656f;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+  .chat .top .name{font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat .top .sub{color:#d9f3ec;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat .amt{background:#fff3c4;border:0;border-radius:8px;margin:6px 10px 0;padding:7px 10px;font-size:14px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+  .chat .msgs{padding:10px 12px 14px}
+  .chat .m{max-width:82%;margin:3px 0;padding:6px 9px 4px;border-radius:8px;font-size:16px;position:relative}
+  .chat .m.mine{background:#d9fdd3;border-top-left-radius:0}
+  .chat .m:not(.mine){background:#fff;border-top-right-radius:0}
+  .chat .m .t{font-size:11px;color:#667781;text-align:left;margin-top:1px}
+  .chat .m.mine .t:after{content:" ✓✓";color:#53bdeb}
+  .chat .sys{background:#fff8d6;color:#54656f;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+  .chat .bar{background:transparent;padding:6px 6px;padding-bottom:calc(6px + env(safe-area-inset-bottom));align-items:flex-end;gap:6px}
+  .chat .pill{flex:1;display:flex;align-items:flex-end;background:#fff;border-radius:24px;padding:2px 4px;box-shadow:0 1px 1px rgba(0,0,0,.1);min-width:0}
+  .chat .pill textarea{flex:1;border:0;background:transparent;border-radius:0;padding:11px 6px;min-height:44px;outline:none;min-width:0}
+  .chat .pill .ib{background:transparent;color:#54656f;width:42px;height:44px}
+  .chat .ib.send{width:48px;height:48px;background:#008069;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .chat .emo{background:#fff;border-radius:12px;margin:0 6px}
 </style>
 </head>
 <body>
@@ -199,16 +223,22 @@ function watch1(){
 // opts: {title, sub, back, load(after)->Promise{msgs,sub?}, send({body,img})->Promise, getImg(id)->Promise(data), sysNote}
 function chatScreen(o){
   stopPoll();
-  h('<div class="chat"><div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(o.title)+
+  h('<div class="chat" id="chat"><div class="top"><button class="back" aria-label="رجوع">→</button><div class="av">👤</div><div class="name">'+esc(o.title)+
     '<div class="sub" id="sub">'+esc(o.sub||"")+'</div></div></div>'+
     '<div id="bn"></div><div class="msgs" id="msgs">'+(o.sysNote?'<div class="sys">'+esc(o.sysNote)+'</div>':'')+'</div>'+
     '<div class="emo" id="emo"></div>'+
-    '<div class="bar"><button class="ib" id="eb" aria-label="إيموجي">😊</button>'+
-    '<button class="ib" id="pb" aria-label="صورة">📷</button>'+
+    '<div class="bar"><div class="pill"><button class="ib" id="eb" aria-label="إيموجي">😊</button>'+
     '<textarea id="tx" rows="1" placeholder="اكتب رسالة"></textarea>'+
+    '<button class="ib" id="pb" aria-label="صورة">📷</button></div>'+
     '<button class="ib send" id="sb" aria-label="إرسال">➤</button></div>'+
     '<input type="file" id="fi" accept="image/*" style="display:none"></div>');
   var box = $("#msgs"), tx = $("#tx"), last = 0, busy = false, seen = {};
+  (function(){ var ch=$("#chat"), vv=window.visualViewport; if(!vv) return;
+    function fit(){ if(!document.body.contains(ch)){ vv.removeEventListener("resize",fit); vv.removeEventListener("scroll",fit); return; }
+      var nb = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+      ch.style.height = vv.height+"px"; ch.style.top = vv.offsetTop+"px"; if(nb) box.scrollTop = box.scrollHeight; }
+    vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit); fit(); })();
+  tx.addEventListener("focus",function(){ setTimeout(function(){ box.scrollTop = box.scrollHeight; },300); });
   if(o.backLabel){ var bk=$(".back"); bk.textContent=o.backLabel; bk.style.fontSize="16px"; bk.style.fontWeight="700"; }
   $(".back").onclick = function(){ if(o.onExit){ o.onExit(); return; } stopPoll(); o.back(); };
   var first = true, shown = 0;
