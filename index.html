@@ -353,7 +353,7 @@ var VAPID = "BE9MdznKNYzBR0-X8HnqVEQ-H-OJkNhCIwoNXK_zT8eYXkBmRuvBCrPQ419dZczOUmF
 var PUSH_URL = "https://vgvsezyvyycfltanjwlr.supabase.co/functions/v1/site-push";
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function isStandalone(){ return navigator.standalone===true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
-function pushSupported(){ return ("serviceWorker" in navigator) && (isIOS() || ("PushManager" in window && "Notification" in window)); }
+function pushSupported(){ if(window.SayApp) return false; return ("serviceWorker" in navigator) && (isIOS() || ("PushManager" in window && "Notification" in window)); }
 function swReg(){ return navigator.serviceWorker.register("sw.js",{scope:"./"}).then(function(){ return navigator.serviceWorker.ready; }); }
 function b64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; var r=atob(s), a=new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a; }
 function saveSub(sub){
@@ -663,7 +663,7 @@ function admHome(tab){
 function start(){
   dev("boot").then(function(r){
     if(!r.ok) return blank();
-    CFG = r.cfg; ME = r.me; document.body.className = "on"; home(); pushRefresh();
+    CFG = r.cfg; ME = r.me; document.body.className = "on"; home(); pushRefresh(); try{ if(window.SayApp && ME) SayApp.setToken(token()); }catch(e){}
   }).catch(function(e){
     if(String(e.message)==="blocked") return;
     document.body.className="on";
