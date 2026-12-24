@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 17 -->
+<head><!-- build 18 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -548,7 +548,7 @@ function cellsPage(){
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box3)+'</div></div>'+
     '<div class="wrap"><div class="grid">'+CL.map(function(c,i){
       return '<div class="cell" data-i="'+i+'"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'; }).join("")+'</div></div>');
-  $(".back").onclick = formPage;
+  $(".back").onclick = function(){ stopPoll(); clearReg(); formPage(); };
   app.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ var i=+el.getAttribute("data-i"); room2Chat(CL[i], i, cellsPage); }; });
 }
 function room2Chat(c, i, back){
@@ -562,7 +562,7 @@ function room2Chat(c, i, back){
       }
       return r; }); },
     send: R.send, getImg: R.getImg,
-    onExit: function(){ stopPoll(); clearReg(); if(back && back!==cellsPage) back(); else formPage(); }
+    onExit: function(){ stopPoll(); (back || cellsPage)(); }
   });
 }
 function clearReg(){
@@ -584,7 +584,7 @@ function chatsPage(){
     if(!confirm(t("del_all_q"))) return;
     var b=$("#da"); b.disabled=true;
     dev("clear_all").then(function(r){ b.disabled=false; if(r && r.ok){ sig=""; tick(); } else alert("تعذر الحذف، حاول مرة أخرى"); })
-      .catch(function(e){ b.disabled=false; if(String(e.message)!=="blocked") alert("تعذر الاتصال، تأكد من الإنترنت"); });
+      .catch(function(e){ b.disabled=false; var m=String(e.message); if(m==="blocked") return; alert(m.indexOf("http")===0 ? "تعذر الحذف، حاول مرة أخرى" : "تعذر الاتصال، تأكد من الإنترنت"); });
   };
   var list = $("#cl"), sig = "";
   function draw(r){
