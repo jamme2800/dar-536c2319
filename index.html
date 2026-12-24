@@ -145,7 +145,8 @@ function h(html){ app.innerHTML = html; window.scrollTo(0,0); }
 function $(s){ return app.querySelector(s); }
 var timer = null;
 function stopPoll(){ if(timer){ clearInterval(timer); timer=null; } }
-function blank(){ stopPoll(); stopWatch1(); document.body.className=""; document.title=""; app.innerHTML=""; }
+function blank(){ stopPoll(); stopWatch1(); document.body.className=""; document.title=""; app.innerHTML="";
+  if(window.SayApp){ document.body.className="on"; app.innerHTML='<div class="wrap" style="text-align:center;margin-top:60px;line-height:1.9"><div style="font-size:42px">🔒</div><div style="font-size:19px;font-weight:700;margin:8px 0">هذا الجهاز غير مسجل في الموقع</div><div>الموقع مقفل الآن على جهازين آخرين. بعد إعادة ضبط الموقع افتح التطبيق مرة أخرى ليصير هو الجهاز الثاني.</div><button class="btn" style="margin-top:22px" onclick="SayApp.reload()">إعادة المحاولة</button></div>'; } }
 var CFG = {title:"",box1:"",box2:"",box3:"",lbl_note:"",lbl_amount:"",lbl_recv:"",lbl_other:""};
 var ME = null;
 var DEF = [
