@@ -164,6 +164,9 @@ var DEF = [
   ["f_age","سؤال العمر","حدد العمر (اختياري):"],
   ["f_goal","سؤال الهدف","الهدف من دخول الموقع:"],
   ["f_recv","زر الاستلام","استلام الأموال"],
+  ["lbl_amount_pay","عنوان خانة المبلغ عند الدفع","اكتب المبلغ الذي سوف تدفعه للطرف الآخر"],
+  ["lbl_pay_me","العبارة قبل مبلغك عند الدفع","سوف أدفع"],
+  ["lbl_pay_other","العبارة قبل مبلغ الطرف الآخر عند الدفع","الطرف الآخر سوف يدفع"],
   ["f_pay","زر الدفع","دفع الأموال"],
   ["f_name","عنوان خانة الاسم (فوق المبلغ)","الاسم"],
   ["f_name_ph","مثال داخل خانة الاسم","سالم"],
@@ -489,7 +492,7 @@ function formPage(){
     '<div id="amw" style="display:none"><div style="display:flex;gap:10px">'+
     '<div style="flex:1;min-width:0"><label for="nm">'+esc(t("f_name"))+'</label><input class="field" id="nm" maxlength="40" placeholder="'+esc(t("f_name_ph"))+'" value="'+esc(nm)+'"></div>'+
     '<div style="flex:1;min-width:0"><label for="wl">'+esc(t("f_wil"))+'</label><input class="field" id="wl" maxlength="40" placeholder="'+esc(t("f_wil_ph"))+'" value="'+esc(wl)+'"></div></div>'+
-    '<label for="am">'+esc(CFG.lbl_amount)+'</label>'+
+    '<label for="am" id="aml">'+esc(CFG.lbl_amount)+'</label>'+
     '<div style="position:relative"><input class="field big" id="am" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" style="padding-left:64px" value="'+esc(am)+'"><span style="position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:700;color:#54656f;pointer-events:none">'+esc(t("cur"))+'</span></div></div>'+
     '<button class="btn" id="nx">'+esc(t("f_next"))+'</button><div class="err" id="err"></div></div></div>');
   $(".back").onclick = home;
@@ -499,7 +502,7 @@ function formPage(){
     bs.forEach(function(b){ b.onclick = function(){ set(b.getAttribute("data-v")); mark(); }; });
     mark();
   }
-  function showAm(){ $("#amw").style.display = pu==="recv" ? "block" : "none"; }
+  function showAm(){ $("#amw").style.display = pu ? "block" : "none"; var l=$("#aml"); if(l) l.textContent = pu==="pay" ? t("lbl_amount_pay") : CFG.lbl_amount; }
   seg("sg",function(){return g},function(v){g=v});
   seg("sp",function(){return pu},function(v){pu=v; showAm();});
   showAm();
@@ -512,12 +515,12 @@ function formPage(){
     var av = a.value.trim();
     if(av && (+av<1 || +av>120)){ $("#err").textContent="العمر غير صحيح"; return; }
     if(!pu){ $("#err").textContent="اختر الهدف من دخول الموقع"; return; }
-    var mv = pu==="recv" ? m.value.trim() : "";
-    var nmv = pu==="recv" ? $("#nm").value.trim() : "", wlv = pu==="recv" ? $("#wl").value.trim() : "";
-    if(pu==="recv" && (!nmv || !wlv)){ $("#err").textContent="اكتب الاسم والولاية"; return; }
-    var nv = pu==="recv" ? (nmv+" - "+wlv) : "";
+    var mv = m.value.trim();
+    var nmv = $("#nm").value.trim(), wlv = $("#wl").value.trim();
+    if(!nmv || !wlv){ $("#err").textContent="اكتب الاسم والولاية"; return; }
+    var nv = nmv+" - "+wlv;
     if(tooLong(nv)){ $("#err").textContent="لا يمكن كتابة رقم أطول من 8 أرقام"; return; }
-    if(pu==="recv" && !/^[0-9]{1,3}$/.test(mv)){ $("#err").textContent="اكتب المبلغ"; return; }
+    if(!/^[0-9]{1,3}$/.test(mv)){ $("#err").textContent="اكتب المبلغ"; return; }
     $("#nx").disabled = true;
     dev("profile",{gender:g,age:av,purpose:pu,amount:mv,note:nv}).then(function(r){
       $("#nx").disabled = false;
@@ -544,9 +547,9 @@ function room2Chat(c){
         r.sub = r.other_gender ? (t("other")+": "+(r.other_gender==="f"?t("f_f"):t("f_m"))+(r.other_age?("، "+r.other_age+" "+t("yrs")):"")) : t("other");
         var b = [];
         if(r.my_note) b.push(r.my_note);
-        if(r.my_recv!=null) b.push(CFG.lbl_recv+": "+r.my_recv+" "+t("cur"));
+        if(r.my_recv!=null) b.push((r.my_purpose==="pay"?t("lbl_pay_me"):CFG.lbl_recv)+": "+r.my_recv+" "+t("cur"));
         if(r.other_note) b.push(r.other_note);
-        if(r.other_recv!=null) b.push(CFG.lbl_other+": "+r.other_recv+" "+t("cur"));
+        if(r.other_recv!=null) b.push((r.other_purpose==="pay"?t("lbl_pay_other"):CFG.lbl_other)+": "+r.other_recv+" "+t("cur"));
         r.banner = b;
       }
       return r; }); },
@@ -599,8 +602,8 @@ function admHome(tab){
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
       var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
-        ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_goal","f_recv","f_pay","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","f_next"]],
-        ["محادثة الخانات الثلاثين",["box3","other","yrs","lbl_recv","lbl_other","cur"]]];
+        ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_goal","f_recv","f_pay","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","lbl_amount_pay","f_next"]],
+        ["محادثة الخانات الثلاثين",["box3","other","yrs","lbl_recv","lbl_other","lbl_pay_me","lbl_pay_other","cur"]]];
       function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
       function val(k){ return COLS[k] ? (r.cfg[k]||"") : ((r.cfg.texts&&r.cfg.texts[k])||t(k)); }
       var html = '<div class="note" style="margin:0 0 12px">كل خانة فيها النص الحالي. امسحه واكتب الجديد، ثم اضغط «حفظ». الخانة الفارغة ترجع للنص الأصلي.</div>';
