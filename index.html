@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#008069">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مرحبا">
 <title></title>
 <style>
   :root{--bg:#f4f6f8;--card:#fff;--ink:#1b1f24;--mute:#6b7480;--pri:#1f7a5c;--pri2:#e7f4ef;--me:#d9f6e6;--them:#fff;--line:#e3e7eb;--bad:#c0392b}
@@ -74,6 +79,8 @@
   .m img,.viewer img{pointer-events:auto;-webkit-user-drag:none}
   #shield{position:fixed;inset:0;background:#111;color:#fff;display:none;align-items:center;justify-content:center;z-index:100;font-size:18px}
   #shield.on{display:flex}
+  .ntb{display:block;margin:18px auto 0;border:1px solid var(--line);background:var(--card);color:var(--pri);border-radius:999px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer}
+  .ntb.on{color:var(--mute);font-weight:400;border-color:transparent;background:none}
   .gear{display:block;margin:26px auto 0;border:0;background:none;color:var(--mute);font-size:15px;cursor:pointer}
   .big{font-size:28px;text-align:center;letter-spacing:6px;direction:ltr}
 
@@ -132,7 +139,7 @@ function api(a,p){
       return r.json();
     });
 }
-function dev(a,p){ p=p||{}; p.t=token(); return api(a,p).then(function(r){ if(r && r.blocked){ blank(); throw new Error("blocked"); } return r; }); }
+function dev(a,p){ p=p||{}; p.t=token(); if(a==="msgs") p.vis=(document.visibilityState==="visible")?"1":"0"; return api(a,p).then(function(r){ if(r && r.blocked){ blank(); throw new Error("blocked"); } return r; }); }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function h(html){ app.innerHTML = html; window.scrollTo(0,0); }
 function $(s){ return app.querySelector(s); }
@@ -143,6 +150,8 @@ var CFG = {title:"",box1:"",box2:"",box3:"",lbl_note:"",lbl_amount:"",lbl_recv:"
 var ME = null;
 var DEF = [
   ["st_btn","زر الإعدادات في الصفحة الرئيسية","⚙ الإعدادات"],
+  ["nt_btn","زر تفعيل الإشعارات","🔔 تفعيل الإشعارات"],
+  ["nt_on","عبارة بعد تفعيل الإشعارات","🔔 الإشعارات مفعّلة"],
   ["exit","زر الخروج في المحادثة الخاصة","خروج"],
   ["sys1","تنبيه أعلى المحادثة الخاصة","عند الضغط على «خروج» تُحذف كل رسائل هذه المحادثة عند الطرفين."],
   ["exit_q","سؤال التأكيد عند الخروج","عند الخروج تُحذف كل رسائل هذه المحادثة عند الطرفين. هل تريد الخروج؟"],
@@ -336,6 +345,51 @@ function tooLong(s){
 }
 function digits(v,n){ return v.replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[^0-9]/g,"").slice(0,n); }
 
+/* ---------- push notifications ---------- */
+var VAPID = "BE9MdznKNYzBR0-X8HnqVEQ-H-OJkNhCIwoNXK_zT8eYXkBmRuvBCrPQ419dZczOUmFujW5-09COUdlMKxEaAFE";
+var PUSH_URL = "https://vgvsezyvyycfltanjwlr.supabase.co/functions/v1/site-push";
+function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
+function isStandalone(){ return navigator.standalone===true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+function pushSupported(){ return ("serviceWorker" in navigator) && (isIOS() || ("PushManager" in window && "Notification" in window)); }
+function swReg(){ return navigator.serviceWorker.register("sw.js",{scope:"./"}).then(function(){ return navigator.serviceWorker.ready; }); }
+function b64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; var r=atob(s), a=new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a; }
+function saveSub(sub){
+  var j = sub.toJSON();
+  return dev("push_sub",{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth}).then(function(r){ if(r && r.ok){ store.set("site_push",token()); return true; } return false; });
+}
+function subscribe(){
+  return swReg().then(function(reg){
+    return reg.pushManager.getSubscription().then(function(s){
+      return s || reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID)});
+    });
+  }).then(saveSub);
+}
+function pushOn(){ return ("Notification" in window) && Notification.permission==="granted" && store.get("site_push")===token(); }
+function ntButton(){
+  var b=$("#nt"); if(!b) return;
+  if(pushOn()){ b.textContent=t("nt_on"); b.className="ntb on"; } else { b.textContent=t("nt_btn"); b.className="ntb"; }
+  b.onclick = function(){
+    if(pushOn()) return;
+    if(isIOS() && !isStandalone()){
+      alert("على الآيفون: افتح الموقع في سفاري، واضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية». بعدها افتح الموقع من الأيقونة الجديدة واضغط هذا الزر.");
+      return;
+    }
+    if(!("Notification" in window) || !("PushManager" in window)){ alert("هذا المتصفح لا يدعم الإشعارات. جرّب متصفح كروم."); return; }
+    if(Notification.permission==="denied"){ alert("الإشعارات ممنوعة لهذا الموقع. افتح إعدادات المتصفح، ثم إعدادات المواقع، ثم الإشعارات، واسمح لهذا الموقع."); return; }
+    b.disabled=true;
+    Notification.requestPermission().then(function(p){
+      if(p!=="granted"){ b.disabled=false; alert("لم تُفعَّل الإشعارات. اضغط الزر مرة أخرى واختر «سماح»."); return; }
+      return subscribe().then(function(ok){ b.disabled=false; if(!ok) alert("تعذر تفعيل الإشعارات، حاول مرة أخرى"); ntButton(); });
+    }).catch(function(){ b.disabled=false; alert("تعذر تفعيل الإشعارات، حاول مرة أخرى"); });
+  };
+}
+function pushRefresh(){
+  try{ if(ME && pushSupported() && ("Notification" in window) && Notification.permission==="granted") subscribe().catch(function(){}); }catch(e){}
+}
+function pushPeer(){
+  try{ fetch(PUSH_URL,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({t:token()})}).catch(function(){}); }catch(e){}
+}
+
 /* ---------- home ---------- */
 function home(){
   stopPoll(); watch1();
@@ -343,7 +397,9 @@ function home(){
   h('<div class="wrap"><h1>'+esc(CFG.title)+'</h1>'+
     '<button class="box" id="b1">'+esc(CFG.box1)+'</button>'+
     '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
+    (ME && pushSupported()?'<button class="ntb" id="nt"></button>':'')+
     (ME?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
+  if(ME && pushSupported()) ntButton();
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
   $("#b1").onclick = function(){ ME ? pairChat() : join(pairChat); };
   $("#b2").onclick = function(){ ME ? formPage() : join(formPage); };
@@ -387,7 +443,7 @@ function codePage(){
 }
 function room(n){ return {
   load: function(after){ return dev("msgs",{room:n,after:after}); },
-  send: function(p){ p.room=n; return dev("send",p); },
+  send: function(p){ p.room=n; return dev("send",p).then(function(r){ if(r && r.ok) pushPeer(); return r; }); },
   getImg: function(id){ return dev("img",{room:n,id:id}).then(function(r){ return r.data; }); }
 }; }
 function pairChat(){
@@ -529,7 +585,7 @@ function admHome(tab){
     if(tab==="cfg"){
       var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
-      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","st_btn"]],
+      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["exit","sys1","exit_q","sub_on","sub_wait","ph"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_goal","f_recv","f_pay","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","f_next"]],
         ["محادثة الخانات الثلاثين",["box3","other","yrs","lbl_recv","lbl_other","cur"]]];
@@ -592,7 +648,7 @@ function admHome(tab){
 function start(){
   dev("boot").then(function(r){
     if(!r.ok) return blank();
-    CFG = r.cfg; ME = r.me; document.body.className = "on"; home();
+    CFG = r.cfg; ME = r.me; document.body.className = "on"; home(); pushRefresh();
   }).catch(function(e){
     if(String(e.message)==="blocked") return;
     document.body.className="on";
