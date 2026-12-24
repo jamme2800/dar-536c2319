@@ -83,6 +83,7 @@
   .cr .cm{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:#889}
   .cr .ub{background:var(--pri);color:#fff;border-radius:12px;min-width:22px;padding:1px 7px;text-align:center;font-weight:700}
   .empty{text-align:center;color:#889;margin-top:50px;line-height:1.9}
+  .delall{display:block;width:calc(100% - 28px);margin:18px 14px 28px;padding:14px;border:1px solid #d33;border-radius:12px;background:#fff;color:#c22;font-weight:700;font-size:16px;cursor:pointer}
   .box.new:after{content:"رسالة جديدة";position:absolute;top:8px;left:10px;background:var(--pri);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}
   .msgs,.m,.m *,.viewer,.viewer img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .m img,.viewer img{pointer-events:auto;-webkit-user-drag:none}
@@ -169,6 +170,8 @@ var DEF = [
   ["sub_wait","تحت اسم المحادثة الخاصة (قبل دخول الهاتف الثاني)","بانتظار دخول الهاتف الثاني إلى الموقع"],
   ["ph","النص داخل خانة كتابة الرسالة","اكتب رسالة"],
   ["box_all","اسم خانة كل الدردشات (في التطبيق)","كل الدردشات"],
+  ["del_all","زر حذف جميع الدردشات","حذف جميع الدردشات"],
+  ["del_all_q","سؤال التأكيد قبل حذف جميع الدردشات","ستُحذف كل الدردشات من الطرفين، ولا يمكن استرجاعها. هل تريد الحذف؟"],
   ["all_empty","النص عند عدم وجود دردشات","لا توجد دردشات بعد. أي رسالة تُرسل من أي اسم تظهر هنا في دردشة خاصة به."],
   ["f_gender","سؤال الجنس","حدد نوع جنسك:"],
   ["f_m","زر ذكر","ذكر"],
@@ -578,8 +581,15 @@ function markAll(){
 }
 function chatsPage(){
   stopPoll(); var CL = cells();
-  h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(t("box_all"))+'</div></div><div class="cl" id="cl"></div>');
+  h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(t("box_all"))+'</div></div><div class="cl" id="cl"></div>'+
+    '<button class="delall" id="da">'+esc(t("del_all"))+'</button>');
   $(".back").onclick = home;
+  $("#da").onclick = function(){
+    if(!confirm(t("del_all_q"))) return;
+    var b=$("#da"); b.disabled=true;
+    dev("clear_all").then(function(r){ b.disabled=false; if(r && r.ok){ sig=""; tick(); } else alert("تعذر الحذف، حاول مرة أخرى"); })
+      .catch(function(e){ b.disabled=false; if(String(e.message)!=="blocked") alert("تعذر الاتصال، تأكد من الإنترنت"); });
+  };
   var list = $("#cl"), sig = "";
   function draw(r){
     if(!r || !r.ok || !document.body.contains(list)) return;
@@ -639,7 +649,7 @@ function admHome(tab){
     if(tab==="cfg"){
       var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
-      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","st_btn","nt_btn","nt_on"]],
+      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_goal","f_recv","f_pay","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","lbl_amount_pay","f_next"]],
         ["محادثة الخانات الثلاثين",["box3","other","yrs","lbl_recv","lbl_other","lbl_pay_me","lbl_pay_other","cur"]]];
