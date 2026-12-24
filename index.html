@@ -153,7 +153,7 @@ var DEF = [
   ["nt_btn","زر تفعيل الإشعارات","🔔 تفعيل الإشعارات"],
   ["nt_on","عبارة بعد تفعيل الإشعارات","🔔 الإشعارات مفعّلة"],
   ["exit","زر الخروج في المحادثة الخاصة","خروج"],
-  ["sys1","تنبيه أعلى المحادثة الخاصة","عند الضغط على «خروج» تُحذف كل رسائل هذه المحادثة عند الطرفين."],
+  ["sys1","تنبيه أعلى المحادثة الخاصة","عند الرجوع من هذه المحادثة تُحذف كل رسائلها عند الطرفين."],
   ["exit_q","سؤال التأكيد عند الخروج","عند الخروج تُحذف كل رسائل هذه المحادثة عند الطرفين. هل تريد الخروج؟"],
   ["sub_on","تحت اسم المحادثة الخاصة (بعد دخول الهاتفين)","متصل بالطرف الآخر"],
   ["sub_wait","تحت اسم المحادثة الخاصة (قبل دخول الهاتف الثاني)","بانتظار دخول الهاتف الثاني إلى الموقع"],
@@ -273,7 +273,7 @@ function chatScreen(o){
       ch.style.height = vv.height+"px"; ch.style.top = vv.offsetTop+"px"; if(nb) box.scrollTop = box.scrollHeight; }
     vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit); fit(); })();
   tx.addEventListener("focus",function(){ setTimeout(function(){ box.scrollTop = box.scrollHeight; },300); });
-  if(o.backLabel){ var bk=$(".back"); bk.textContent=o.backLabel; bk.style.fontSize="16px"; bk.style.fontWeight="700"; }
+  if(o.chevron){ var bk=$(".back"); bk.innerHTML='<svg width="14" height="24" viewBox="0 0 14 24" aria-hidden="true"><path d="M2 2l10 10-10 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
   $(".back").onclick = function(){ if(o.onExit){ o.onExit(); return; } stopPoll(); o.back(); };
   var first = true, shown = 0;
   var emo = $("#emo");
@@ -446,18 +446,30 @@ function room(n){ return {
   send: function(p){ p.room=n; return dev("send",p).then(function(r){ if(r && r.ok) pushPeer(); return r; }); },
   getImg: function(id){ return dev("img",{room:n,id:id}).then(function(r){ return r.data; }); }
 }; }
+/* box 1: leaving the chat (arrow, phone back button, closing the page) wipes it for both */
+var IN1 = false;
+function wipe1(){
+  try{ fetch(URL_,{method:"POST",keepalive:true,headers:{"apikey":KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({a:"clear1",p:{t:token()}})}).catch(function(){}); }catch(e){}
+}
+function leave1(){
+  if(!IN1) return; IN1=false; stopPoll();
+  wipe1(); home();
+}
+window.addEventListener("popstate", function(){ if(IN1) leave1(); });
+window.addEventListener("pagehide", function(){ if(IN1){ IN1=false; wipe1(); } });
 function pairChat(){
   var R = room("1");
+  IN1 = true;
+  try{ if(!(history.state && history.state.c1)) history.pushState({c1:1},""); }catch(e){}
   stopWatch1(); store.set("site_new1",""); document.title = CFG.title || "";
   chatScreen({
-    title: CFG.box1, sub: "", back: home, backLabel: t("exit"),
+    title: CFG.box1, sub: "", back: home, chevron: true,
     sysNote: t("sys1"),
     onSeen: function(id){ if(id>seen1()) store.set("site_seen1",id); },
     onExit: function(){
-      if(!confirm(t("exit_q"))) return;
-      stopPoll();
-      dev("clear1",{}).then(function(r){ if(r && r.ok){ home(); } else alert("لم تُحذف الرسائل، حاول مرة أخرى"); })
-        .catch(function(e){ if(String(e.message)!=="blocked") alert("تعذر الاتصال، لم تُحذف الرسائل"); });
+      if(IN1 && history.state && history.state.c1){ history.back(); return; }
+      leave1();
     },
     load: function(after){ return R.load(after).then(function(r){
       if(r.ok) r.sub = r.locked ? t("sub_on") : t("sub_wait");
@@ -586,7 +598,7 @@ function admHome(tab){
       var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
       var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","st_btn","nt_btn","nt_on"]],
-        ["المحادثة الخاصة",["exit","sys1","exit_q","sub_on","sub_wait","ph"]],
+        ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_goal","f_recv","f_pay","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","f_next"]],
         ["محادثة الخانات الثلاثين",["box3","other","yrs","lbl_recv","lbl_other","cur"]]];
       function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
