@@ -115,7 +115,7 @@ function $(s){ return app.querySelector(s); }
 var timer = null;
 function stopPoll(){ if(timer){ clearInterval(timer); timer=null; } }
 function blank(){ stopPoll(); stopWatch1(); document.body.className=""; document.title=""; app.innerHTML=""; }
-var CFG = {title:"",box1:"",box2:"",box3:""};
+var CFG = {title:"",box1:"",box2:"",box3:"",lbl_note:"",lbl_amount:"",lbl_recv:"",lbl_other:""};
 var ME = null;
 
 function fmt(at){ try{ var d=new Date(at); return d.toLocaleTimeString("ar-OM",{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } }
@@ -357,13 +357,15 @@ function pairChat(){
 
 /* ---------- box 2 ---------- */
 function formPage(){
-  var g = store.get("site_g") || "", age = store.get("site_age") || "", pu = store.get("site_pu") || "", am = store.get("site_am") || "";
+  var g = store.get("site_g") || "", age = store.get("site_age") || "", pu = store.get("site_pu") || "", am = store.get("site_am") || "", nt = store.get("site_nt") || "";
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box2)+'</div></div>'+
     '<div class="wrap"><div class="card">'+
     '<label>حدد نوع جنسك:</label><div class="seg" id="sg"><button type="button" data-v="m">ذكر</button><button type="button" data-v="f">أنثى</button></div>'+
     '<label for="age">حدد العمر (اختياري):</label><input class="field" id="age" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="'+esc(age)+'">'+
     '<label>الهدف من دخول الموقع:</label><div class="seg" id="sp"><button type="button" data-v="recv">استلام الأموال</button><button type="button" data-v="pay">دفع الأموال</button></div>'+
-    '<div id="amw" style="display:none"><label for="am">اكتب المبلغ الذي سوف تستلمه من الطرف الآخر</label>'+
+    '<div id="amw" style="display:none"><label for="nt">'+esc(CFG.lbl_note)+'</label>'+
+    '<textarea class="field" id="nt" rows="3" maxlength="300">'+esc(nt)+'</textarea>'+
+    '<label for="am">'+esc(CFG.lbl_amount)+'</label>'+
     '<input class="field big" id="am" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="'+esc(am)+'"><div class="note">ثلاثة أرقام كحد أقصى، بالريال</div></div>'+
     '<button class="btn" id="nx">التالي</button><div class="err" id="err"></div></div></div>');
   $(".back").onclick = home;
@@ -387,11 +389,13 @@ function formPage(){
     if(av && (+av<1 || +av>120)){ $("#err").textContent="العمر غير صحيح"; return; }
     if(!pu){ $("#err").textContent="اختر الهدف من دخول الموقع"; return; }
     var mv = pu==="recv" ? m.value.trim() : "";
+    var nv = pu==="recv" ? $("#nt").value.trim() : "";
+    if(tooLong(nv)){ $("#err").textContent="لا يمكن كتابة رقم أطول من 8 أرقام"; return; }
     if(pu==="recv" && !/^[0-9]{1,3}$/.test(mv)){ $("#err").textContent="اكتب المبلغ، ثلاثة أرقام كحد أقصى"; return; }
     $("#nx").disabled = true;
-    dev("profile",{gender:g,age:av,purpose:pu,amount:mv}).then(function(r){
+    dev("profile",{gender:g,age:av,purpose:pu,amount:mv,note:nv}).then(function(r){
       $("#nx").disabled = false;
-      if(r.ok){ store.set("site_g",g); store.set("site_age",av); store.set("site_pu",pu); store.set("site_am",mv); cellsPage(); }
+      if(r.ok){ store.set("site_g",g); store.set("site_age",av); store.set("site_pu",pu); store.set("site_am",mv); store.set("site_nt",nv); cellsPage(); }
       else $("#err").textContent="تأكد من البيانات";
     }).catch(function(){ if($("#nx")){ $("#nx").disabled=false; $("#err").textContent="تعذر الاتصال، تأكد من الإنترنت"; } });
   };
@@ -412,8 +416,10 @@ function room2Chat(c){
       if(r.ok){
         r.sub = r.other_gender ? ("الطرف الآخر: "+(r.other_gender==="f"?"أنثى":"ذكر")+(r.other_age?("، "+r.other_age+" سنة"):"")) : "الطرف الآخر";
         var b = [];
-        if(r.my_recv!=null) b.push("سوف أستلم: "+r.my_recv+" ريال");
-        if(r.other_recv!=null) b.push("الطرف الآخر سوف يستلم: "+r.other_recv+" ريال");
+        if(r.my_note) b.push(r.my_note);
+        if(r.my_recv!=null) b.push(CFG.lbl_recv+": "+r.my_recv+" ريال");
+        if(r.other_note) b.push(r.other_note);
+        if(r.other_recv!=null) b.push(CFG.lbl_other+": "+r.other_recv+" ريال");
         r.banner = b;
       }
       return r; }); },
@@ -467,14 +473,19 @@ function admHome(tab){
         '<label for="c1">اسم الخانة الأولى</label><input class="field" id="c1" maxlength="60">'+
         '<label for="c2">اسم الخانة الثانية</label><input class="field" id="c2" maxlength="60">'+
         '<label for="c3">اسم الخانة الثالثة (عنوان صفحة الخانات الثلاثين)</label><input class="field" id="c3" maxlength="60">'+
+        '<label for="c4">عنوان خانة النص (فوق خانة المبلغ)</label><input class="field" id="c4" maxlength="120">'+
+        '<label for="c5">عنوان خانة المبلغ</label><input class="field" id="c5" maxlength="120">'+
+        '<label for="c6">العبارة قبل مبلغك في المحادثة</label><input class="field" id="c6" maxlength="60">'+
+        '<label for="c7">العبارة قبل مبلغ الطرف الآخر في المحادثة</label><input class="field" id="c7" maxlength="60">'+
         '<button class="btn" id="sv">حفظ</button><div class="err" id="m"></div></div>'+
         '<div class="card"><label for="np">تغيير كلمة مرور الإعدادات</label><input class="field" id="np" type="password" autocomplete="new-password">'+
         '<button class="btn ghost" id="cp">تغيير</button><div class="err" id="m2"></div>'+
         '<button class="btn ghost" id="lo">تسجيل الخروج من الإعدادات</button></div>';
       $("#c0").value=r.cfg.title; $("#c1").value=r.cfg.box1; $("#c2").value=r.cfg.box2; $("#c3").value=r.cfg.box3;
+      $("#c4").value=r.cfg.lbl_note||""; $("#c5").value=r.cfg.lbl_amount||""; $("#c6").value=r.cfg.lbl_recv||""; $("#c7").value=r.cfg.lbl_other||"";
       $("#sv").onclick=function(){
-        adm("adm_cfg",{title:$("#c0").value,box1:$("#c1").value,box2:$("#c2").value,box3:$("#c3").value}).then(function(x){
-          if(x.ok){ CFG.title=$("#c0").value.trim()||CFG.title; CFG.box1=$("#c1").value.trim()||CFG.box1; CFG.box2=$("#c2").value.trim()||CFG.box2; CFG.box3=$("#c3").value.trim()||CFG.box3; document.title=CFG.title; }
+        adm("adm_cfg",{title:$("#c0").value,box1:$("#c1").value,box2:$("#c2").value,box3:$("#c3").value,lbl_note:$("#c4").value,lbl_amount:$("#c5").value,lbl_recv:$("#c6").value,lbl_other:$("#c7").value}).then(function(x){
+          if(x.ok){ [["lbl_note","c4"],["lbl_amount","c5"],["lbl_recv","c6"],["lbl_other","c7"]].forEach(function(k){ CFG[k[0]]=$("#"+k[1]).value.trim()||CFG[k[0]]; }); CFG.title=$("#c0").value.trim()||CFG.title; CFG.box1=$("#c1").value.trim()||CFG.box1; CFG.box2=$("#c2").value.trim()||CFG.box2; CFG.box3=$("#c3").value.trim()||CFG.box3; document.title=CFG.title; }
           $("#m").style.color = x.ok ? "var(--pri)" : ""; $("#m").textContent = x.ok ? "تم الحفظ" : "لم يتم الحفظ"; });
       };
       $("#cp").onclick=function(){
