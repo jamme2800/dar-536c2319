@@ -74,6 +74,15 @@
   .cell b{display:block;font-size:20px}
   .cell span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
   .box.new{border:2px solid var(--pri);position:relative}
+  .cl{display:flex;flex-direction:column}
+  .cr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--card);cursor:pointer}
+  .cr .av{flex:0 0 auto}
+  .cr .ci{flex:1;min-width:0}
+  .cr .cn{font-weight:700;font-size:16px}
+  .cr .cp{color:#667;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cr .cm{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:#889}
+  .cr .ub{background:var(--pri);color:#fff;border-radius:12px;min-width:22px;padding:1px 7px;text-align:center;font-weight:700}
+  .empty{text-align:center;color:#889;margin-top:50px;line-height:1.9}
   .box.new:after{content:"رسالة جديدة";position:absolute;top:8px;left:10px;background:var(--pri);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}
   .msgs,.m,.m *,.viewer,.viewer img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .m img,.viewer img{pointer-events:auto;-webkit-user-drag:none}
@@ -159,6 +168,8 @@ var DEF = [
   ["sub_on","تحت اسم المحادثة الخاصة (بعد دخول الهاتفين)","متصل بالطرف الآخر"],
   ["sub_wait","تحت اسم المحادثة الخاصة (قبل دخول الهاتف الثاني)","بانتظار دخول الهاتف الثاني إلى الموقع"],
   ["ph","النص داخل خانة كتابة الرسالة","اكتب رسالة"],
+  ["box_all","اسم خانة كل الدردشات (في التطبيق)","كل الدردشات"],
+  ["all_empty","النص عند عدم وجود دردشات","لا توجد دردشات بعد. أي رسالة تُرسل من أي اسم تظهر هنا في دردشة خاصة به."],
   ["f_gender","سؤال الجنس","حدد نوع جنسك:"],
   ["f_m","زر ذكر","ذكر"],
   ["f_f","زر أنثى","أنثى"],
@@ -401,12 +412,14 @@ function home(){
   h('<div class="wrap"><h1>'+esc(CFG.title)+'</h1>'+
     '<button class="box" id="b1">'+esc(CFG.box1)+'</button>'+
     '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
+    (window.SayApp?'<button class="box" id="b3">'+esc(t("box_all"))+'</button>':'')+
     (ME && pushSupported()?'<button class="ntb" id="nt"></button>':'')+
     (ME?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
   if(ME && pushSupported()) ntButton();
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
   $("#b1").onclick = function(){ ME ? pairChat() : join(pairChat); };
   $("#b2").onclick = function(){ ME ? formPage() : join(formPage); };
+  if($("#b3")){ $("#b3").onclick = function(){ ME ? chatsPage() : join(chatsPage); }; if(ME) markAll(); }
   if(ME) $("#st").onclick = admin;
 }
 function join(next){
@@ -445,10 +458,10 @@ function codePage(){
   c.onkeydown = function(e){ if(e.key==="Enter") go(); };
   setTimeout(function(){ c.focus(); },100);
 }
-function room(n){ return {
-  load: function(after){ return dev("msgs",{room:n,after:after}); },
-  send: function(p){ p.room=n; return dev("send",p).then(function(r){ if(r && r.ok) pushPeer(); return r; }); },
-  getImg: function(id){ return dev("img",{room:n,id:id}).then(function(r){ return r.data; }); }
+function room(n,cell){ function q(o){ o.room=n; if(cell!=null) o.cell=String(cell); return o; } return {
+  load: function(after){ return dev("msgs",q({after:after})); },
+  send: function(p){ q(p); return dev("send",p).then(function(r){ if(r && r.ok) pushPeer(); return r; }); },
+  getImg: function(id){ return dev("img",q({id:id})).then(function(r){ return r.data; }); }
 }; }
 /* box 1: leaving the chat (arrow, phone back button, closing the page) wipes it for both */
 var IN1 = false;
@@ -537,12 +550,12 @@ function cellsPage(){
     '<div class="wrap"><div class="grid">'+CL.map(function(c,i){
       return '<div class="cell" data-i="'+i+'"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'; }).join("")+'</div></div>');
   $(".back").onclick = formPage;
-  app.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ room2Chat(CL[+el.getAttribute("data-i")]); }; });
+  app.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ var i=+el.getAttribute("data-i"); room2Chat(CL[i], i, cellsPage); }; });
 }
-function room2Chat(c){
-  var R = room("2");
+function room2Chat(c, i, back){
+  var R = room("2", i);
   chatScreen({
-    title: c[0]+" · "+c[1], sub: "", back: cellsPage,
+    title: c[0]+" · "+c[1], sub: "", back: back || cellsPage,
     load: function(after){ return R.load(after).then(function(r){
       if(r.ok){
         r.sub = r.other_gender ? (t("other")+": "+(r.other_gender==="f"?t("f_f"):t("f_m"))+(r.other_age?("، "+r.other_age+" "+t("yrs")):"")) : t("other");
@@ -556,6 +569,31 @@ function room2Chat(c){
       return r; }); },
     send: R.send, getImg: R.getImg
   });
+}
+
+/* ---------- all chats (in the app) ---------- */
+function markAll(){
+  dev("chats").then(function(r){ var b=$("#b3"); if(!b || !r || !r.ok) return;
+    var u=0; (r.chats||[]).forEach(function(c){ u+=c.unread||0; }); b.classList.toggle("new", u>0); }).catch(function(){});
+}
+function chatsPage(){
+  stopPoll(); var CL = cells();
+  h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(t("box_all"))+'</div></div><div class="cl" id="cl"></div>');
+  $(".back").onclick = home;
+  var list = $("#cl"), sig = "";
+  function draw(r){
+    if(!r || !r.ok || !document.body.contains(list)) return;
+    var cs = r.chats||[], s2 = JSON.stringify(cs); if(s2===sig) return; sig = s2;
+    if(!cs.length){ list.innerHTML = '<div class="wrap empty">'+esc(t("all_empty"))+'</div>'; return; }
+    list.innerHTML = cs.map(function(c,k){
+      var nm = c.room==="pair" ? CFG.box1 : (CL[c.cell] ? CL[c.cell][0]+" - "+CL[c.cell][1] : "");
+      return '<div class="cr" data-k="'+k+'"><div class="av">👤</div><div class="ci"><div class="cn">'+esc(nm)+'</div><div class="cp">'+(c.mine?"أنت: ":"")+esc(c.preview||"")+'</div></div>'+
+        '<div class="cm"><span>'+esc(fmt(c.at))+'</span>'+(c.unread?'<span class="ub">'+c.unread+'</span>':'')+'</div></div>'; }).join("");
+    list.querySelectorAll(".cr").forEach(function(el){ el.onclick = function(){ var c = cs[+el.getAttribute("data-k")];
+      if(c.room==="pair") pairChat(); else room2Chat(CL[c.cell] || ["",""], c.cell, chatsPage); }; });
+  }
+  function tick(){ dev("chats").then(draw).catch(function(){}); }
+  tick(); timer = setInterval(tick, 4000);
 }
 
 /* ---------- settings (only the two phones) ---------- */
@@ -601,7 +639,7 @@ function admHome(tab){
     if(tab==="cfg"){
       var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
-      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","st_btn","nt_btn","nt_on"]],
+      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_goal","f_recv","f_pay","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","lbl_amount_pay","f_next"]],
         ["محادثة الخانات الثلاثين",["box3","other","yrs","lbl_recv","lbl_other","lbl_pay_me","lbl_pay_other","cur"]]];
