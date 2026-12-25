@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 21 -->
+<head><!-- build 22 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -565,7 +565,7 @@ function room2Chat(c, i, back){
       if(r.ok){
         r.sub = "";
         var b = [], m = r.my_meta, o = r.other_meta;
-        if(m){ b.push(t("m_recv")+" "+m.amount+" "+t("cur")+" "+t("m_from")+" "+c[0]); b.push(m.name+"، "+m.wil); }
+        if(m){ b.push(t("m_recv")+" "+m.amount+" "+t("cur")+" "+t("m_from")+" "+c[0]); }
         if(o){ b.push(o.name+"، "+o.wil+"، "+t("o_req")+": "+o.amount+" "+t("cur")); }
         r.banner = b;
       }
