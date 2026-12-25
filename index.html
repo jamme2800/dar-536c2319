@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 22 -->
+<head><!-- build 23 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -501,14 +501,15 @@ function pairChat(){
 
 /* ---------- box 2 ---------- */
 function formPage(){
-  var g = store.get("site_g") || "", age = store.get("site_age") || "", pu = store.get("site_pu") || "", am = store.get("site_am") || "", nm = store.get("site_nm") || "", wl = store.get("site_wl") || "";
+  ["site_g","site_age","site_pu","site_am","site_nm","site_wl"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+  var g = "", age = "", pu = "", am = "", nm = "", wl = "";
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box2)+'</div></div>'+
     '<div class="wrap"><div class="card">'+
     '<label>'+esc(t("f_gender"))+'</label><div class="seg" id="sg"><button type="button" data-v="m">'+esc(t("f_m"))+'</button><button type="button" data-v="f">'+esc(t("f_f"))+'</button></div>'+
-    '<label for="age">'+esc(t("f_age"))+'</label><input class="field" id="age" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="'+esc(age)+'">'+
+    '<label for="age">'+esc(t("f_age"))+'</label><input class="field" id="age" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="'+esc(age)+'">'+
     '<div id="amw"><div style="display:flex;gap:10px">'+
-    '<div style="flex:1;min-width:0"><label for="nm">'+esc(t("f_name"))+'</label><input class="field" id="nm" maxlength="40" value="'+esc(nm)+'"></div>'+
-    '<div style="flex:1;min-width:0"><label for="wl">'+esc(t("f_wil"))+'</label><input class="field" id="wl" maxlength="40" value="'+esc(wl)+'"></div></div>'+
+    '<div style="flex:1;min-width:0"><label for="nm">'+esc(t("f_name"))+'</label><input class="field" id="nm" autocomplete="off" maxlength="40" value="'+esc(nm)+'"></div>'+
+    '<div style="flex:1;min-width:0"><label for="wl">'+esc(t("f_wil"))+'</label><input class="field" id="wl" autocomplete="off" maxlength="40" value="'+esc(wl)+'"></div></div>'+
     '<label for="am" id="aml">'+esc(CFG.lbl_amount)+'</label>'+
     '<div style="position:relative"><input class="field big" id="am" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" style="padding-left:64px" value="'+esc(am)+'"><span style="position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:700;color:#54656f;pointer-events:none">'+esc(t("cur"))+'</span></div></div>'+
     '<button class="btn" id="nx">'+esc(t("f_next"))+'</button><div class="err" id="err"></div></div></div>');
