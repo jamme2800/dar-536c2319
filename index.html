@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 31 -->
+<head><!-- build 32 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -759,11 +759,22 @@ function admHome(tab){
   }).catch(function(){});
 }
 
+/* ---------- web registration line (app only) ---------- */
+function regBar(){
+  if(!window.SayApp) return;
+  var st = document.createElement("style");
+  st.textContent = "#regbar{position:fixed;left:0;right:0;bottom:0;height:5px;background:#1a73e8;z-index:50;display:none;animation:rgb 1.2s ease-in-out infinite}@keyframes rgb{0%,100%{opacity:1}50%{opacity:.15}}";
+  document.head.appendChild(st);
+  var bar = document.createElement("div"); bar.id = "regbar"; document.body.appendChild(bar);
+  function chk(){ if(!ME) return; dev("last").then(function(r){ bar.style.display = (r && r.ok && r.reg) ? "block" : "none"; }).catch(function(){}); }
+  chk(); setInterval(chk, 4000);
+}
+
 /* ---------- start ---------- */
 function start(){
   dev("boot").then(function(r){
     if(!r.ok) return blank();
-    CFG = r.cfg; ME = r.me; document.body.className = "on"; home(); pushRefresh(); try{ if(window.SayApp && ME) SayApp.setToken(token()); }catch(e){}
+    CFG = r.cfg; ME = r.me; document.body.className = "on"; home(); pushRefresh(); regBar(); try{ if(window.SayApp && ME) SayApp.setToken(token()); }catch(e){}
   }).catch(function(e){
     if(String(e.message)==="blocked") return;
     document.body.className="on";
