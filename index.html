@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 36 -->
+<head><!-- build 37 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -183,6 +183,7 @@
   .chat .pill .ib{color:#fff}
   .chat .ib.send{background:linear-gradient(135deg,#ff5fa2,#7c5cff);box-shadow:0 6px 18px rgba(124,92,255,.5)}
   .chat .emo,.emo{background:rgba(30,20,80,.55);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .avc{display:block;width:96px;height:96px;border-radius:50%;object-fit:cover;margin:20px auto 0;border:2px solid rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(10,5,40,.3)}
 </style>
 </head>
 <body>
@@ -497,6 +498,7 @@ function home(){
     '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
     (window.SayApp?'<button class="box" id="b3">'+esc(t("box_all"))+'</button>':'')+
     (ME && pushSupported()?'<button class="ntb" id="nt"></button>':'')+
+    (ME && !window.SayApp && CFG.avatar && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(CFG.avatar)?'<img class="avc" alt="" src="'+CFG.avatar+'">':'')+
     (ME && window.SayApp?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
   if(ME && pushSupported()) ntButton();
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
