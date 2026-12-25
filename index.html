@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 18 -->
+<head><!-- build 19 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -189,6 +189,9 @@ var DEF = [
   ["f_wil_ph","مثال داخل خانة الولاية","بهلا"],
     ["f_next","زر التالي","التالي"],
   ["cur","العملة بعد المبلغ","ريال"],
+  ["m_chat_of","في محادثتك: قبل اسمك","الدردشة الخاصة بـ"],
+  ["m_recv","في محادثتك: قبل مبلغك","المبلغ الذي سوف تستلمه"],
+  ["o_req","عند الطرف الآخر: قبل مبلغك","المبلغ المطلوب"],
   ["other","تحت اسم المحادثة في الخانات الثلاثين","الطرف الآخر"],
   ["yrs","كلمة العمر بعد الرقم","سنة"]
 ];
@@ -553,17 +556,26 @@ function cellsPage(){
 }
 function room2Chat(c, i, back){
   var R = room("2", i);
+  var nm = store.get("site_nm"), wl = store.get("site_wl"), am = store.get("site_am");
+  if((!back || back===cellsPage) && nm && wl && /^[0-9]{1,3}$/.test(am||"")){
+    dev("room_meta",{cell:String(i),name:nm,wil:wl,amount:am}).then(go, go);
+  } else go();
+  function go(){
   chatScreen({
     title: c[0]+" · "+c[1], sub: "", back: back || cellsPage,
     load: function(after){ return R.load(after).then(function(r){
       if(r.ok){
         r.sub = "";
-        r.banner = (r.my_recv!=null && r.my_purpose!=="pay") ? [CFG.lbl_recv+": "+r.my_recv+" "+t("cur")] : [];
+        var b = [], m = r.my_meta, o = r.other_meta;
+        if(m){ b.push(t("m_chat_of")+" "+m.name); b.push(t("m_recv")+": "+m.amount+" "+t("cur")); b.push(m.name+"، "+m.wil); }
+        if(o){ b.push(o.name+"، "+o.wil+"، "+t("o_req")+": "+o.amount+" "+t("cur")); }
+        r.banner = b;
       }
       return r; }); },
     send: R.send, getImg: R.getImg,
     onExit: function(){ stopPoll(); (back || cellsPage)(); }
   });
+  }
 }
 function clearReg(){
   ["site_g","site_age","site_pu","site_am","site_nm","site_wl"].forEach(function(k){ store.del(k); });
@@ -648,7 +660,7 @@ function admHome(tab){
       var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","f_next"]],
-        ["محادثة الخانات الثلاثين",["box3","lbl_recv","cur"]]];
+        ["محادثة الخانات الثلاثين",["box3","m_chat_of","m_recv","o_req","cur"]]];
       function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
       function val(k){ return COLS[k] ? (r.cfg[k]||"") : ((r.cfg.texts&&r.cfg.texts[k])||t(k)); }
       var html = '<div class="note" style="margin:0 0 12px">كل خانة فيها النص الحالي. امسحه واكتب الجديد، ثم اضغط «حفظ». الخانة الفارغة ترجع للنص الأصلي.</div>';
