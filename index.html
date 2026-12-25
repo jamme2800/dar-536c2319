@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 35 -->
+<head><!-- build 36 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -121,6 +121,68 @@
   .chat .pill .ib{background:transparent;color:#54656f;width:42px;height:44px}
   .chat .ib.send{width:48px;height:48px;background:#008069;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
   .chat .emo{background:#fff;border-radius:12px;margin:0 6px}
+  /* ===== Glassmorphism theme ===== */
+  :root{--ink:#fff;--mute:rgba(255,255,255,.72);--pri:#7c5cff;--pri2:rgba(255,255,255,.22);--line:rgba(255,255,255,.28);--bad:#ff6b81;
+    --gl:rgba(255,255,255,.14);--gl2:rgba(255,255,255,.22);--gb:rgba(255,255,255,.32)}
+  html{background:#1b1440}
+  body,body.on{background:transparent;color:#fff}
+  body:before{content:"";position:fixed;inset:-20%;z-index:-2;background:
+    radial-gradient(40% 35% at 15% 20%,#ff5fa2 0,transparent 70%),
+    radial-gradient(45% 40% at 85% 25%,#5b8cff 0,transparent 70%),
+    radial-gradient(50% 45% at 30% 85%,#20d5c4 0,transparent 70%),
+    radial-gradient(40% 40% at 80% 80%,#9b5cff 0,transparent 70%),
+    linear-gradient(160deg,#2a1a6e,#14103a);
+    animation:gdrift 22s ease-in-out infinite alternate}
+  @keyframes gdrift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-4%,3%) scale(1.06)}100%{transform:translate(3%,-3%) scale(1.03)}}
+  h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.25);font-weight:800}
+  .box,.card,.cell,.row,.cr,.ntb,.seg button,.tabs button,.field,.delall,.btn.ghost,.btn.bad,.top .xbtn{
+    background:var(--gl);border:1px solid var(--gb);color:#fff;
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    box-shadow:0 8px 28px rgba(10,5,40,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+  .box{border-radius:22px}
+  .box:active,.cell:active{background:var(--gl2);transform:scale(.985)}
+  .box.new{border:2px solid rgba(255,255,255,.75)}
+  .box.new:after,.badge,.cr .ub{background:linear-gradient(135deg,#ff5fa2,#7c5cff);color:#fff}
+  .cell{border-radius:18px}
+  .cell b{color:#fff}
+  .cell.has b{color:#ffe08a}
+  .cell span,.row .l2,.cr .cp,.cr .cm,.empty,.note,.gear,.top .sub{color:var(--mute)}
+  .cell .cu{background:linear-gradient(135deg,#25d366,#13b0a5)}
+  .cl{gap:8px;padding:8px 10px}
+  .cr{border-radius:16px;border-bottom:1px solid var(--gb)}
+  .row{border-radius:14px;margin-bottom:8px}
+  .row .av,.cr .av{background:rgba(255,255,255,.25);color:#fff}
+  label{color:#fff}
+  .field{border-radius:14px}
+  .field::placeholder,.chat .pill textarea::placeholder{color:rgba(255,255,255,.6)}
+  .field:focus{outline:none;border-color:#fff;background:var(--gl2)}
+  .btn{background:linear-gradient(135deg,#ff5fa2,#7c5cff 55%,#5b8cff);border-radius:16px;box-shadow:0 10px 26px rgba(124,92,255,.45)}
+  .btn.bad,.delall,.top .xbtn{color:#ffd1d9;border-color:rgba(255,120,140,.7)}
+  .seg button.sel,.tabs button.sel{background:linear-gradient(135deg,#ff5fa2,#7c5cff);border-color:transparent}
+  .err{color:#ffb3c1}
+  .top{background:rgba(255,255,255,.12);border-bottom:1px solid var(--gb);color:#fff;
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+  .top .back{color:#fff}
+  .amt{background:rgba(255,214,102,.22);border:1px solid rgba(255,214,102,.55);color:#fff3c4}
+  select.field option{color:#000}
+  /* chat */
+  .chat{background:transparent;background-image:none}
+  .chat .top{background:rgba(255,255,255,.14);box-shadow:0 4px 18px rgba(10,5,40,.25);border-bottom:1px solid var(--gb)}
+  .chat .top .av{background:rgba(255,255,255,.28);color:#fff}
+  .chat .top .sub{color:rgba(255,255,255,.75)}
+  .chat .amt{background:rgba(255,214,102,.22);border:1px solid rgba(255,214,102,.55);color:#fff3c4;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .chat .m{color:#fff;border:1px solid var(--gb);border-radius:16px;
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);box-shadow:0 4px 14px rgba(10,5,40,.18)}
+  .chat .m.mine{background:linear-gradient(135deg,rgba(124,92,255,.55),rgba(255,95,162,.45));border-top-left-radius:4px}
+  .chat .m:not(.mine){background:rgba(255,255,255,.16);border-top-right-radius:4px}
+  .chat .m .t{color:rgba(255,255,255,.7)}
+  .chat .sys{background:rgba(255,255,255,.16);color:#fff;border:1px solid var(--gb);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .chat .pill{background:rgba(255,255,255,.16);border:1px solid var(--gb);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .chat .pill textarea{color:#fff}
+  .chat .pill .ib{color:#fff}
+  .chat .ib.send{background:linear-gradient(135deg,#ff5fa2,#7c5cff);box-shadow:0 6px 18px rgba(124,92,255,.5)}
+  .chat .emo,.emo{background:rgba(30,20,80,.55);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 </style>
 </head>
 <body>
