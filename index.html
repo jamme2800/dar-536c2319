@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 25 -->
+<head><!-- build 26 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -418,14 +418,14 @@ function home(){
   document.title = CFG.title || "";
   h('<div class="wrap"><h1>'+esc(CFG.title)+'</h1>'+
     '<button class="box" id="b1">'+esc(CFG.box1)+'</button>'+
-    '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
+    (window.SayApp?'':'<button class="box" id="b2">'+esc(CFG.box2)+'</button>')+
     (window.SayApp?'<button class="box" id="b3">'+esc(t("box_all"))+'</button>':'')+
     (ME && pushSupported()?'<button class="ntb" id="nt"></button>':'')+
     (ME && window.SayApp?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
   if(ME && pushSupported()) ntButton();
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
   $("#b1").onclick = function(){ ME ? pairChat() : join(pairChat); };
-  $("#b2").onclick = function(){ ME ? box2Entry() : join(box2Entry); };
+  if($("#b2")) $("#b2").onclick = function(){ ME ? box2Entry() : join(box2Entry); };
   if($("#b3")){ $("#b3").onclick = function(){ ME ? chatsPage() : join(chatsPage); }; if(ME) markAll(); }
   if($("#st")) $("#st").onclick = admin;
 }
