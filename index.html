@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 28 -->
+<head><!-- build 29 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -35,6 +35,7 @@
   .top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;padding-top:calc(10px + env(safe-area-inset-top))}
   .top .back{border:0;background:none;font-size:24px;padding:4px 8px;cursor:pointer;color:var(--pri)}
   .top .name{font-weight:700;font-size:18px;flex:1}
+  .top .xbtn{border:1px solid #d33;background:#fff;color:#d33;border-radius:18px;padding:6px 14px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:none}
   .top .sub{font-size:13px;color:var(--mute);font-weight:400}
   .seg{display:flex;gap:10px}
   .seg button{flex:1;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-weight:600}
@@ -190,8 +191,8 @@ var DEF = [
   ["f_name","عنوان خانة الاسم (فوق المبلغ)","الاسم"],
   ["f_wil","عنوان خانة الولاية (فوق المبلغ)","الولاية"],
     ["f_next","زر التالي","التالي"],
-    ["c_cont","زر مواصلة الدردشة السابقة","مواصلة الدردشة السابقة"],
-    ["c_new","زر تسجيل جديد","تسجيل جديد"],
+    ["c_exit","زر الخروج في قائمة الثلاثين","خروج"],
+    ["c_exit_q","رسالة التحذير عند الخروج","ستفقد جميع المراسلات. هل تريد الخروج؟"],
   ["cur","العملة بعد المبلغ","ريال"],
   ["m_recv","في محادثتك: قبل المبلغ","سوف تستلم"],
   ["m_from","في محادثتك: قبل اسم الخانة","من"],
@@ -507,17 +508,7 @@ function pairChat(){
 
 /* ---------- box 2 ---------- */
 function hasReg(){ return !!(store.get("site_nm") && store.get("site_wl") && /^[0-9]{1,3}$/.test(store.get("site_am")||"")); }
-function box2Entry(){ stopPoll(); if(window.SayApp) cellsPage(); else if(hasReg()) choicePage(); else formPage(); }
-function choicePage(){
-  stopPoll();
-  h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box2)+'</div></div>'+
-    '<div class="wrap"><div class="card">'+
-    '<button class="btn" id="cc">'+esc(t("c_cont"))+'</button>'+
-    '<button class="btn ghost" id="cn">'+esc(t("c_new"))+'</button></div></div>');
-  $(".back").onclick = home;
-  $("#cc").onclick = cellsPage;
-  $("#cn").onclick = formPage;
-}
+function box2Entry(){ stopPoll(); if(window.SayApp) cellsPage(); else if(hasReg()) cellsPage(); else formPage(); }
 function formPage(){
   var g = "", age = "", pu = "", am = "", nm = "", wl = "";
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box2)+'</div></div>'+
@@ -530,7 +521,7 @@ function formPage(){
     '<label for="am" id="aml">'+esc(CFG.lbl_amount)+'</label>'+
     '<div style="position:relative"><input class="field big" id="am" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" style="padding-left:64px" value="'+esc(am)+'"><span style="position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:700;color:#54656f;pointer-events:none">'+esc(t("cur"))+'</span></div></div>'+
     '<button class="btn" id="nx">'+esc(t("f_next"))+'</button><div class="err" id="err"></div></div></div>');
-  $(".back").onclick = function(){ if(hasReg()) choicePage(); else home(); };
+  $(".back").onclick = home;
   function seg(id,get,set){
     var bs = app.querySelectorAll("#"+id+" button");
     function mark(){ bs.forEach(function(b){ b.classList.toggle("sel", b.getAttribute("data-v")===get()); }); }
@@ -564,9 +555,17 @@ function formPage(){
 function cells(){ return (CFG.cells && CFG.cells.length===30) ? CFG.cells : CELLS; }
 function cellsPage(){
   stopPoll(); var CL = cells();
-  h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box3)+'</div></div>'+
+  h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box3)+'</div>'+
+    (window.SayApp ? '' : '<button class="xbtn" id="xo">'+esc(t("c_exit"))+'</button>')+'</div>'+
     '<div class="wrap"><div class="grid" id="gr"></div></div>');
-  $(".back").onclick = function(){ stopPoll(); if(window.SayApp) home(); else choicePage(); };
+  $(".back").onclick = function(){ stopPoll(); home(); };
+  if($("#xo")) $("#xo").onclick = function(){
+    if(!confirm(t("c_exit_q"))) return;
+    var b=$("#xo"); b.disabled=true; stopPoll();
+    dev("clear_all").then(function(r){
+      if(r && r.ok){ clearReg(); home(); } else { b.disabled=false; alert("تعذر الخروج، حاول مرة أخرى"); }
+    }).catch(function(){ b.disabled=false; alert("تعذر الاتصال، تأكد من الإنترنت"); });
+  };
   var gr = $("#gr"), sig = null;
   function draw(cs){
     if(!document.body.contains(gr)) return;
@@ -688,7 +687,7 @@ function admHome(tab){
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
       var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
-        ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_wil","lbl_amount","f_next","c_cont","c_new"]],
+        ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_wil","lbl_amount","f_next","c_exit","c_exit_q"]],
         ["محادثة الخانات الثلاثين",["box3","m_recv","m_from","o_req","cur"]]];
       function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
       function val(k){ return COLS[k] ? (r.cfg[k]||"") : ((r.cfg.texts&&r.cfg.texts[k])||t(k)); }
