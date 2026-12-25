@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 30 -->
+<head><!-- build 31 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -154,7 +154,13 @@ function api(a,p){
       return r.json();
     });
 }
-function dev(a,p){ p=p||{}; p.t=token(); if(a==="msgs") p.vis=(document.visibilityState==="visible")?"1":"0"; return api(a,p).then(function(r){ if(r && r.blocked){ blank(); throw new Error("blocked"); } return r; }); }
+function dev(a,p){ p=p||{}; p.t=token(); if(a==="msgs") p.vis=(document.visibilityState==="visible")?"1":"0"; return api(a,p).then(function(r){ if(r && r.blocked){ blank(); throw new Error("blocked"); }
+  if(r && r.error==="not_member" && a!=="join" && !window.SayApp){ serverReset(); throw new Error("blocked"); } return r; }); }
+function serverReset(){
+  stopPoll(); try{ stopWatch1(); }catch(e){}
+  ["site_g","site_age","site_pu","site_am","site_nm","site_wl"].forEach(function(k){ store.del(k); });
+  ME = null; home();
+}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function h(html){ app.innerHTML = html; window.scrollTo(0,0); }
 function $(s){ return app.querySelector(s); }
