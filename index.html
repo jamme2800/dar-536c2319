@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 20 -->
+<head><!-- build 21 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -184,9 +184,7 @@ var DEF = [
   ["lbl_pay_other","العبارة قبل مبلغ الطرف الآخر عند الدفع","الطرف الآخر سوف يدفع"],
   ["f_pay","زر الدفع","دفع الأموال"],
   ["f_name","عنوان خانة الاسم (فوق المبلغ)","الاسم"],
-  ["f_name_ph","مثال داخل خانة الاسم","سالم"],
   ["f_wil","عنوان خانة الولاية (فوق المبلغ)","الولاية"],
-  ["f_wil_ph","مثال داخل خانة الولاية","بهلا"],
     ["f_next","زر التالي","التالي"],
   ["cur","العملة بعد المبلغ","ريال"],
   ["m_recv","في محادثتك: قبل المبلغ","سوف تستلم"],
@@ -509,8 +507,8 @@ function formPage(){
     '<label>'+esc(t("f_gender"))+'</label><div class="seg" id="sg"><button type="button" data-v="m">'+esc(t("f_m"))+'</button><button type="button" data-v="f">'+esc(t("f_f"))+'</button></div>'+
     '<label for="age">'+esc(t("f_age"))+'</label><input class="field" id="age" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="'+esc(age)+'">'+
     '<div id="amw"><div style="display:flex;gap:10px">'+
-    '<div style="flex:1;min-width:0"><label for="nm">'+esc(t("f_name"))+'</label><input class="field" id="nm" maxlength="40" placeholder="'+esc(t("f_name_ph"))+'" value="'+esc(nm)+'"></div>'+
-    '<div style="flex:1;min-width:0"><label for="wl">'+esc(t("f_wil"))+'</label><input class="field" id="wl" maxlength="40" placeholder="'+esc(t("f_wil_ph"))+'" value="'+esc(wl)+'"></div></div>'+
+    '<div style="flex:1;min-width:0"><label for="nm">'+esc(t("f_name"))+'</label><input class="field" id="nm" maxlength="40" value="'+esc(nm)+'"></div>'+
+    '<div style="flex:1;min-width:0"><label for="wl">'+esc(t("f_wil"))+'</label><input class="field" id="wl" maxlength="40" value="'+esc(wl)+'"></div></div>'+
     '<label for="am" id="aml">'+esc(CFG.lbl_amount)+'</label>'+
     '<div style="position:relative"><input class="field big" id="am" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" style="padding-left:64px" value="'+esc(am)+'"><span style="position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:700;color:#54656f;pointer-events:none">'+esc(t("cur"))+'</span></div></div>'+
     '<button class="btn" id="nx">'+esc(t("f_next"))+'</button><div class="err" id="err"></div></div></div>');
@@ -659,7 +657,7 @@ function admHome(tab){
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
       var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
-        ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","f_next"]],
+        ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_wil","lbl_amount","f_next"]],
         ["محادثة الخانات الثلاثين",["box3","m_recv","m_from","o_req","cur"]]];
       function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
       function val(k){ return COLS[k] ? (r.cfg[k]||"") : ((r.cfg.texts&&r.cfg.texts[k])||t(k)); }
