@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 32 -->
+<head><!-- build 33 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -183,6 +183,7 @@ var DEF = [
   ["box_all","اسم خانة كل الدردشات (في التطبيق)","كل الدردشات"],
   ["del_all","زر حذف جميع الدردشات","حذف جميع الدردشات"],
   ["reset_srv","زر تصفير السيرفر","تصفير السيرفر"],
+  ["need_reg","اللوحة عند الإرسال من التطبيق قبل التسجيل في الويب","قم بتسجيل الدخول من صفحة الويب"],
   ["reset_srv_q","سؤال التأكيد قبل تصفير السيرفر","سيُحذف كل شيء على الموقع: الرسائل والصور والتسجيلات ومكان المتصفح. يبقى ربط التطبيق فقط. هل تريد التصفير؟"],
   ["del_all_q","سؤال التأكيد قبل حذف جميع الدردشات","ستُحذف كل الدردشات من الطرفين، ولا يمكن استرجاعها. هل تريد الحذف؟"],
   ["all_empty","النص عند عدم وجود دردشات","لا توجد دردشات بعد. أي رسالة تُرسل من أي اسم تظهر هنا في دردشة خاصة به."],
@@ -349,6 +350,7 @@ function chatScreen(o){
     return o.send(p).then(function(r){
       $("#sb").disabled = false;
       if(r && r.ok){ pull(); setTimeout(function(){ box.scrollTop = box.scrollHeight; },300); return true; }
+      if(r && r.error==="need_web_reg"){ alert(t("need_reg")); return false; }
       alert("لم تُرسل الرسالة، حاول مرة أخرى"); return false;
     }).catch(function(e){ $("#sb").disabled=false; var m=String(e.message);
       if(m==="http 400") alert("لا يمكن إرسال رقم أطول من 8 أرقام");
@@ -700,7 +702,7 @@ function admHome(tab){
     if(tab==="cfg"){
       var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
-      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","reset_srv","reset_srv_q","st_btn","nt_btn","nt_on"]],
+      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","reset_srv","reset_srv_q","need_reg","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_wil","lbl_amount","f_next","c_exit","c_exit_q"]],
         ["محادثة الخانات الثلاثين",["box3","m_recv","m_from","o_req","cur"]]];
