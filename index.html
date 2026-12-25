@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 26 -->
+<head><!-- build 27 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -75,6 +75,9 @@
   .cell:active{background:var(--pri2)}
   .cell b{display:block;font-size:20px}
   .cell span{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+  .cell{position:relative}
+  .cell .cu{position:absolute;left:12px;top:50%;transform:translateY(-50%);min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;background:#25d366;color:#fff;font-size:13px;font-weight:700;margin:0}
+  .cell.has b{color:var(--pri)}
   .box.new{border:2px solid var(--pri);position:relative}
   .cl{display:flex;flex-direction:column}
   .cr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--card);cursor:pointer}
@@ -418,7 +421,7 @@ function home(){
   document.title = CFG.title || "";
   h('<div class="wrap"><h1>'+esc(CFG.title)+'</h1>'+
     '<button class="box" id="b1">'+esc(CFG.box1)+'</button>'+
-    (window.SayApp?'':'<button class="box" id="b2">'+esc(CFG.box2)+'</button>')+
+    '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
     (window.SayApp?'<button class="box" id="b3">'+esc(t("box_all"))+'</button>':'')+
     (ME && pushSupported()?'<button class="ntb" id="nt"></button>':'')+
     (ME && window.SayApp?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
@@ -562,10 +565,23 @@ function cells(){ return (CFG.cells && CFG.cells.length===30) ? CFG.cells : CELL
 function cellsPage(){
   stopPoll(); var CL = cells();
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box3)+'</div></div>'+
-    '<div class="wrap"><div class="grid">'+CL.map(function(c,i){
-      return '<div class="cell" data-i="'+i+'"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'; }).join("")+'</div></div>');
+    '<div class="wrap"><div class="grid" id="gr"></div></div>');
   $(".back").onclick = function(){ stopPoll(); choicePage(); };
-  app.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ var i=+el.getAttribute("data-i"); room2Chat(CL[i], i, cellsPage); }; });
+  var gr = $("#gr"), sig = null;
+  function draw(cs){
+    if(!document.body.contains(gr)) return;
+    var s2 = JSON.stringify(cs); if(s2===sig) return; sig = s2;
+    var info = {}, order = [];
+    cs.forEach(function(c){ if(c.cell!=null && CL[c.cell] && !info[c.cell]){ info[c.cell]=c; order.push(c.cell); } });
+    CL.forEach(function(c,i){ if(!info[i]) order.push(i); });
+    gr.innerHTML = order.map(function(i){ var c = CL[i], x = info[i];
+      return '<div class="cell'+(x?' has':'')+'" data-i="'+i+'"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span>'+
+        (x && x.unread ? '<span class="cu">'+x.unread+'</span>' : '')+'</div>'; }).join("");
+    gr.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ var i=+el.getAttribute("data-i"); room2Chat(CL[i], i, cellsPage); }; });
+  }
+  draw([]);
+  function tick(){ dev("chats").then(function(r){ if(r && r.ok) draw(r.chats||[]); }).catch(function(){}); }
+  tick(); timer = setInterval(tick, 4000);
 }
 function room2Chat(c, i, back){
   var R = room("2", i);
