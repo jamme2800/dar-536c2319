@@ -124,7 +124,8 @@
   /* ===== Glassmorphism theme ===== */
   :root{--ink:#fff;--mute:rgba(255,255,255,.72);--pri:#7c5cff;--pri2:rgba(255,255,255,.22);--line:rgba(255,255,255,.28);--bad:#ff6b81;
     --gl:rgba(255,255,255,.14);--gl2:rgba(255,255,255,.22);--gb:rgba(255,255,255,.32)}
-  html,body,body.on{background:#1b1440;color:#fff}
+  html{background:#1b1440}
+  body,body.on{background:transparent;color:#fff}
   body:before{content:"";position:fixed;inset:-20%;z-index:-2;background:
     radial-gradient(40% 35% at 15% 20%,#ff5fa2 0,transparent 70%),
     radial-gradient(45% 40% at 85% 25%,#5b8cff 0,transparent 70%),
