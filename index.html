@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 27 -->
+<head><!-- build 28 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -507,7 +507,7 @@ function pairChat(){
 
 /* ---------- box 2 ---------- */
 function hasReg(){ return !!(store.get("site_nm") && store.get("site_wl") && /^[0-9]{1,3}$/.test(store.get("site_am")||"")); }
-function box2Entry(){ stopPoll(); if(hasReg()) choicePage(); else formPage(); }
+function box2Entry(){ stopPoll(); if(window.SayApp) cellsPage(); else if(hasReg()) choicePage(); else formPage(); }
 function choicePage(){
   stopPoll();
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box2)+'</div></div>'+
@@ -566,7 +566,7 @@ function cellsPage(){
   stopPoll(); var CL = cells();
   h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box3)+'</div></div>'+
     '<div class="wrap"><div class="grid" id="gr"></div></div>');
-  $(".back").onclick = function(){ stopPoll(); choicePage(); };
+  $(".back").onclick = function(){ stopPoll(); if(window.SayApp) home(); else choicePage(); };
   var gr = $("#gr"), sig = null;
   function draw(cs){
     if(!document.body.contains(gr)) return;
@@ -586,7 +586,7 @@ function cellsPage(){
 function room2Chat(c, i, back){
   var R = room("2", i);
   var nm = store.get("site_nm"), wl = store.get("site_wl"), am = store.get("site_am");
-  if((!back || back===cellsPage) && nm && wl && /^[0-9]{1,3}$/.test(am||"")){
+  if(!window.SayApp && (!back || back===cellsPage) && nm && wl && /^[0-9]{1,3}$/.test(am||"")){
     dev("room_meta",{cell:String(i),name:nm,wil:wl,amount:am}).then(go, go);
   } else go();
   function go(){
