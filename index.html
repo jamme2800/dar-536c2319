@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 34 -->
+<head><!-- build 35 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -162,7 +162,7 @@ function serverReset(){
   ME = null; home();
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function h(html){ app.innerHTML = html; window.scrollTo(0,0); }
+function h(html){ app.innerHTML = html; window.scrollTo(0,0); if(window.updBar) window.updBar(); }
 function $(s){ return app.querySelector(s); }
 var timer = null;
 function stopPoll(){ if(timer){ clearInterval(timer); timer=null; } }
@@ -765,10 +765,13 @@ function admHome(tab){
 function regBar(){
   if(!window.SayApp) return;
   var st = document.createElement("style");
-  st.textContent = "#regbar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 38px);height:5px;background:#1a73e8;z-index:50;display:none;animation:rgb 1.2s ease-in-out infinite}@keyframes rgb{0%,100%{opacity:1}50%{opacity:.15}}";
+  st.textContent = "#regbar{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom, 0px) + 38px);min-height:34px;border-radius:17px;background:#1a73e8;color:#fff;font-weight:700;font-size:16px;z-index:50;display:none;align-items:center;justify-content:center;padding:4px 12px;text-align:center;animation:rgb 1.2s ease-in-out infinite}@keyframes rgb{0%,100%{opacity:1}50%{opacity:.4}}";
   document.head.appendChild(st);
   var bar = document.createElement("div"); bar.id = "regbar"; document.body.appendChild(bar);
-  function chk(){ if(!ME) return; dev("last").then(function(r){ bar.style.display = (r && r.ok && r.reg) ? "block" : "none"; }).catch(function(){}); }
+  var reg = "";
+  window.updBar = function(){ var onHome = !!$("#b1");
+    bar.textContent = reg ? reg.replace(" - "," ") : ""; bar.style.display = (reg && onHome) ? "flex" : "none"; };
+  function chk(){ if(!ME) return; dev("last").then(function(r){ if(r && r.ok){ reg = r.reg || ""; window.updBar(); } }).catch(function(){}); }
   chk(); setInterval(chk, 4000);
 }
 
