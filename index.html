@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 37 -->
+<head><!-- build 38 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -184,6 +184,15 @@
   .chat .ib.send{background:linear-gradient(135deg,#ff5fa2,#7c5cff);box-shadow:0 6px 18px rgba(124,92,255,.5)}
   .chat .emo,.emo{background:rgba(30,20,80,.55);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
   .avc{display:block;width:96px;height:96px;border-radius:50%;object-fit:cover;margin:20px auto 0;border:2px solid rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(10,5,40,.3)}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:150;display:flex;align-items:flex-end}
+  .sheet .sh{width:100%;background:#fff;color:#111;border-radius:18px 18px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+  .sheet .sh button{padding:14px;border:0;border-radius:12px;background:#f1f3f5;font-size:17px;font-weight:700;color:#111;cursor:pointer}
+  .sheet .sh button.bad{color:#c0392b}
+  .sheet .sh button.sv{background:#1f7a5c;color:#fff}
+  .sheet .sh textarea.field{color:#111;background:#fff;border:1px solid #ccc;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+  .p1code{font-size:46px;font-weight:800;letter-spacing:10px;direction:ltr;text-align:center;margin:14px 0}
 </style>
 </head>
 <body>
@@ -231,6 +240,9 @@ var timer = null;
 function stopPoll(){ if(timer){ clearInterval(timer); timer=null; } }
 function blank(){ stopPoll(); stopWatch1(); document.body.className=""; document.title=""; app.innerHTML="";
   if(window.SayApp){ document.body.className="on"; app.innerHTML='<div class="wrap" style="text-align:center;margin-top:60px;line-height:1.9"><div style="font-size:42px">🔒</div><div style="font-size:19px;font-weight:700;margin:8px 0">هذا الجهاز غير مسجل في الموقع</div><div>الموقع مقفل الآن على جهازين آخرين. بعد إعادة ضبط الموقع افتح التطبيق مرة أخرى ليصير هو الجهاز الثاني.</div><button class="btn" style="margin-top:22px" onclick="SayApp.reload()">إعادة المحاولة</button></div>'; } }
+document.addEventListener("copy",function(e){ e.preventDefault(); });
+document.addEventListener("cut",function(e){ e.preventDefault(); });
+document.addEventListener("contextmenu",function(e){ var g=e.target; if(!(g && (g.tagName==="INPUT"||g.tagName==="TEXTAREA"))) e.preventDefault(); });
 var CFG = {title:"",box1:"",box2:"",box3:"",lbl_note:"",lbl_amount:"",lbl_recv:"",lbl_other:""};
 var ME = null;
 var DEF = [
@@ -246,6 +258,18 @@ var DEF = [
   ["box_all","اسم خانة كل الدردشات (في التطبيق)","كل الدردشات"],
   ["del_all","زر حذف جميع الدردشات","حذف جميع الدردشات"],
   ["reset_srv","زر تصفير السيرفر","تصفير السيرفر"],
+  ["p1_show","فوق رقم الدخول","رقم الدخول للمحادثة الخاصة"],
+  ["p1_wait","تحت رقم الدخول","أدخل هذا الرقم في المحادثة الخاصة على الجهاز الآخر"],
+  ["p1_enter","عنوان خانة إدخال الرقم","أدخل الرقم الظاهر على الجهاز الآخر"],
+  ["p1_go","زر الدخول بالرقم","دخول"],
+  ["p1_bad","رسالة الرقم الخطأ","الرقم غير صحيح"],
+  ["m_edit","زر تعديل الرسالة","تعديل"],
+  ["m_del","زر حذف الرسالة","حذف"],
+  ["m_del_q","تأكيد حذف الرسالة","حذف هذه الرسالة من الطرفين؟"],
+  ["m_save","زر حفظ التعديل","حفظ"],
+  ["m_cancel","زر الإلغاء","إلغاء"],
+  ["m_edited","علامة الرسالة المعدلة","معدّلة"],
+  ["m_fail","رسالة فشل الحذف أو التعديل","لم يتم التنفيذ، حاول مرة أخرى"],
   ["need_reg","اللوحة عند الإرسال من التطبيق قبل التسجيل في الويب","قم بتسجيل الدخول من صفحة الويب"],
   ["reset_srv_q","سؤال التأكيد قبل تصفير السيرفر","سيُحذف كل شيء على الموقع: الرسائل والصور والتسجيلات ومكان المتصفح. يبقى ربط التطبيق فقط. هل تريد التصفير؟"],
   ["del_all_q","سؤال التأكيد قبل حذف جميع الدردشات","ستُحذف كل الدردشات من الطرفين، ولا يمكن استرجاعها. هل تريد الحذف؟"],
@@ -364,7 +388,7 @@ function chatScreen(o){
     '<button class="ib" id="pb" aria-label="صورة">📷</button></div>'+
     '<button class="ib send" id="sb" aria-label="إرسال">➤</button></div>'+
     '<input type="file" id="fi" accept="image/*" style="display:none"></div>');
-  var box = $("#msgs"), tx = $("#tx"), last = 0, busy = false, seen = {};
+  var box = $("#msgs"), tx = $("#tx"), last = 0, busy = false, seen = {}, rev = null;
   (function(){ var ch=$("#chat"), vv=window.visualViewport; if(!vv) return;
     function fit(){ if(!document.body.contains(ch)){ vv.removeEventListener("resize",fit); vv.removeEventListener("scroll",fit); return; }
       var nb = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
@@ -389,7 +413,15 @@ function chatScreen(o){
       load.then(function(data){ if(data){ imgCache[m.img]=data; var nb=nearBottom(); im.src=data; im.onload=function(){ if(nb) box.scrollTop=box.scrollHeight; }; im.onclick=function(){ viewer(data); }; } });
     }
     if(m.body){ var s=document.createElement("div"); s.textContent=m.body; d.appendChild(s); }
-    var t = document.createElement("div"); t.className="t"; t.textContent=fmt(m.at); d.appendChild(t);
+    var t = document.createElement("div"); t.className="t"; t.textContent=fmt(m.at)+(m.edited?" · "+window.t("m_edited"):""); d.appendChild(t);
+    if(o.editable && m.mine){ var lp=null, sx=0, sy=0;
+      function cancel(){ if(lp){ clearTimeout(lp); lp=null; } }
+      d.addEventListener("pointerdown",function(e){ sx=e.clientX; sy=e.clientY; cancel(); lp=setTimeout(function(){ lp=null;
+        try{ if(navigator.vibrate) navigator.vibrate(20); }catch(er){}
+        msgMenu(m,function(act,v){ (act==="del"?dev("msg_del",{id:m.id}):dev("msg_edit",{id:m.id,body:v})).then(function(x){ if(!x||!x.ok) alert(window.t("m_fail")); pull(); })
+          .catch(function(er){ alert(String(er.message)==="http 400"?"لا يمكن إرسال رقم أطول من 8 أرقام":window.t("m_fail")); }); }); },550); });
+      d.addEventListener("pointermove",function(e){ if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10) cancel(); });
+      d.addEventListener("pointerup",cancel); d.addEventListener("pointercancel",cancel); d.addEventListener("pointerleave",cancel); }
     box.appendChild(d);
   }
   function pull(){
@@ -397,6 +429,8 @@ function chatScreen(o){
     o.load(last).then(function(r){
       busy = false;
       if(!r || !r.ok) return;
+      if(r.active===false && o.onInactive){ o.onInactive(); return; }
+      if(r.rev!==undefined && r.rev!==null){ if(rev!==null && r.rev!==rev){ rev=r.rev; box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; last=0; first=true; pull(); return; } rev=r.rev; }
       if(r.sub!==undefined) $("#sub").textContent = r.sub;
       if(r.banner!==undefined) $("#bn").innerHTML = r.banner.map(function(x){ return '<div class="amt">'+esc(x)+'</div>'; }).join("");
       if(typeof r.n==="number" && r.n < shown){ box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; }
@@ -414,6 +448,7 @@ function chatScreen(o){
       $("#sb").disabled = false;
       if(r && r.ok){ pull(); setTimeout(function(){ box.scrollTop = box.scrollHeight; },300); return true; }
       if(r && r.error==="need_web_reg"){ alert(t("need_reg")); return false; }
+      if(r && r.error==="p1_off"){ pull(); return false; }
       alert("لم تُرسل الرسالة، حاول مرة أخرى"); return false;
     }).catch(function(e){ $("#sb").disabled=false; var m=String(e.message);
       if(m==="http 400") alert("لا يمكن إرسال رقم أطول من 8 أرقام");
@@ -561,10 +596,56 @@ function leave1(){
 window.addEventListener("popstate", function(){ if(IN1) leave1(); });
 window.addEventListener("pagehide", function(){ if(IN1){ IN1=false; wipe1(); } });
 function pairChat(){
-  var R = room("1");
   IN1 = true;
   try{ if(!(history.state && history.state.c1)) history.pushState({c1:1},""); }catch(e){}
   stopWatch1(); store.set("site_new1",""); document.title = CFG.title || "";
+  recheck1();
+}
+function recheck1(){
+  stopPoll();
+  dev("p1_open").then(function(r){ if(!IN1) return; if(r && r.ok && r.active) openChat1(); else if(r && r.ok) gate1(r); else home(); })
+    .catch(function(){ if(IN1) gate1({}); });
+}
+function exit1(){ if(IN1 && history.state && history.state.c1){ history.back(); return; } leave1(); }
+function gate1(r){
+  stopPoll();
+  var hasCode = !!r.code;
+  h('<div class="top"><button class="back" aria-label="رجوع">→</button><div class="name">'+esc(CFG.box1)+'</div></div>'+
+    '<div class="wrap"><div class="card" style="text-align:center">'+
+    (hasCode ? '<div style="font-weight:700">'+esc(t("p1_show"))+'</div><div class="p1code">'+esc(r.code)+'</div><div class="note">'+esc(t("p1_wait"))+'</div>'
+             : '<label for="pc">'+esc(t("p1_enter"))+'</label><input class="field big" id="pc" inputmode="numeric" maxlength="4" autocomplete="off"><button class="btn" id="pg">'+esc(t("p1_go"))+'</button><div class="err" id="pe"></div>')+
+    '</div></div>');
+  $(".back").onclick = exit1;
+  if(!hasCode){
+    $("#pg").onclick = function(){ var c=$("#pc").value.trim(); $("#pe").textContent="";
+      if(!/^[0-9]{4}$/.test(c)){ $("#pe").textContent=t("p1_bad"); return; }
+      $("#pg").disabled = true;
+      dev("p1_code",{code:c}).then(function(x){ if(!$("#pg")) return; $("#pg").disabled=false;
+        if(x && x.ok){ stopPoll(); openChat1(); } else $("#pe").textContent=t("p1_bad"); })
+        .catch(function(){ if($("#pg")){ $("#pg").disabled=false; $("#pe").textContent="تعذر الاتصال"; } }); };
+  }
+  timer = setInterval(function(){
+    dev("p1_open").then(function(x){ if(!IN1 || !x || !x.ok || !$(".wrap")) return;
+      if(x.active){ stopPoll(); openChat1(); }
+      else if(!!x.code !== hasCode || (x.code && x.code !== r.code)){ stopPoll(); gate1(x); } }).catch(function(){});
+  }, 2500);
+}
+function msgMenu(m, done){
+  var ov = document.createElement("div"); ov.className = "sheet";
+  ov.innerHTML = '<div class="sh">'+(m.body && !m.img ? '<button data-a="e">'+esc(t("m_edit"))+'</button>' : '')+
+    '<button data-a="d" class="bad">'+esc(t("m_del"))+'</button><button data-a="c">'+esc(t("m_cancel"))+'</button></div>';
+  document.body.appendChild(ov);
+  ov.onclick = function(e){ var a = e.target.getAttribute && e.target.getAttribute("data-a");
+    if(e.target===ov || a==="c"){ ov.remove(); return; }
+    if(a==="d"){ ov.remove(); if(confirm(t("m_del_q"))) done("del"); return; }
+    if(a==="e"){ ov.querySelector(".sh").innerHTML = '<textarea class="field" id="ed" rows="3" maxlength="2000"></textarea><button data-a="s" class="sv">'+esc(t("m_save"))+'</button><button data-a="c">'+esc(t("m_cancel"))+'</button>';
+      var ed = ov.querySelector("#ed"); ed.value = m.body; ed.focus(); return; }
+    if(a==="s"){ var v = ov.querySelector("#ed").value.trim(); if(!v) return;
+      if(tooLong(v)){ alert("لا يمكن إرسال رقم أطول من 8 أرقام"); return; }
+      ov.remove(); done("edit", v); } };
+}
+function openChat1(){
+  var R = room("1");
   chatScreen({
     title: CFG.box1, sub: "", back: home, chevron: true,
     sysNote: t("sys1"),
@@ -576,7 +657,8 @@ function pairChat(){
     load: function(after){ return R.load(after).then(function(r){
       if(r.ok) r.sub = r.locked ? t("sub_on") : t("sub_wait");
       return r; }); },
-    send: R.send, getImg: R.getImg
+    send: R.send, getImg: R.getImg,
+    editable: true, onInactive: function(){ if(IN1) recheck1(); }
   });
 }
 
@@ -767,7 +849,7 @@ function admHome(tab){
       var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
       var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","reset_srv","reset_srv_q","need_reg","st_btn","nt_btn","nt_on"]],
-        ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
+        ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph","p1_show","p1_wait","p1_enter","p1_go","p1_bad","m_edit","m_del","m_del_q","m_save","m_cancel","m_edited","m_fail"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_wil","lbl_amount","f_next","c_exit","c_exit_q"]],
         ["محادثة الخانات الثلاثين",["box3","m_recv","m_from","o_req","cur"]]];
       function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
