@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 19 -->
+<head><!-- build 20 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -189,8 +189,8 @@ var DEF = [
   ["f_wil_ph","مثال داخل خانة الولاية","بهلا"],
     ["f_next","زر التالي","التالي"],
   ["cur","العملة بعد المبلغ","ريال"],
-  ["m_chat_of","في محادثتك: قبل اسمك","الدردشة الخاصة بـ"],
-  ["m_recv","في محادثتك: قبل مبلغك","المبلغ الذي سوف تستلمه"],
+  ["m_recv","في محادثتك: قبل المبلغ","سوف تستلم"],
+  ["m_from","في محادثتك: قبل اسم الخانة","من"],
   ["o_req","عند الطرف الآخر: قبل مبلغك","المبلغ المطلوب"],
   ["other","تحت اسم المحادثة في الخانات الثلاثين","الطرف الآخر"],
   ["yrs","كلمة العمر بعد الرقم","سنة"]
@@ -420,13 +420,13 @@ function home(){
     '<button class="box" id="b2">'+esc(CFG.box2)+'</button>'+
     (window.SayApp?'<button class="box" id="b3">'+esc(t("box_all"))+'</button>':'')+
     (ME && pushSupported()?'<button class="ntb" id="nt"></button>':'')+
-    (ME?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
+    (ME && window.SayApp?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
   if(ME && pushSupported()) ntButton();
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
   $("#b1").onclick = function(){ ME ? pairChat() : join(pairChat); };
   $("#b2").onclick = function(){ ME ? formPage() : join(formPage); };
   if($("#b3")){ $("#b3").onclick = function(){ ME ? chatsPage() : join(chatsPage); }; if(ME) markAll(); }
-  if(ME) $("#st").onclick = admin;
+  if($("#st")) $("#st").onclick = admin;
 }
 function join(next){
   dev("join",window.SayApp?{app:"1"}:{}).then(function(r){ if(r && r.ok){ ME = r.me; next(); } else alert("تعذر الدخول، حاول مرة أخرى"); })
@@ -567,7 +567,7 @@ function room2Chat(c, i, back){
       if(r.ok){
         r.sub = "";
         var b = [], m = r.my_meta, o = r.other_meta;
-        if(m){ b.push(t("m_chat_of")+" "+m.name); b.push(t("m_recv")+": "+m.amount+" "+t("cur")); b.push(m.name+"، "+m.wil); }
+        if(m){ b.push(t("m_recv")+" "+m.amount+" "+t("cur")+" "+t("m_from")+" "+c[0]); b.push(m.name+"، "+m.wil); }
         if(o){ b.push(o.name+"، "+o.wil+"، "+t("o_req")+": "+o.amount+" "+t("cur")); }
         r.banner = b;
       }
@@ -617,7 +617,7 @@ function chatsPage(){
 /* ---------- settings (only the two phones) ---------- */
 var S = store.get("site_adm") || "";
 function adm(a,p){ p=p||{}; p.s=S; return dev(a,p).then(function(r){ if(r && r.error==="login"){ S=""; store.del("site_adm"); admin(); throw new Error("login"); } return r; }); }
-function admin(){
+function admin(){ if(!window.SayApp){ home(); return; }
   stopPoll();
   if(S) return admHome("cfg");
   dev("adm_status").then(function(r){
@@ -660,7 +660,7 @@ function admHome(tab){
       var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_name_ph","f_wil","f_wil_ph","lbl_amount","f_next"]],
-        ["محادثة الخانات الثلاثين",["box3","m_chat_of","m_recv","o_req","cur"]]];
+        ["محادثة الخانات الثلاثين",["box3","m_recv","m_from","o_req","cur"]]];
       function lab(k){ if(COLS[k]) return COLS[k][0]; for(var i=0;i<DEF.length;i++) if(DEF[i][0]===k) return DEF[i][1]; return k; }
       function val(k){ return COLS[k] ? (r.cfg[k]||"") : ((r.cfg.texts&&r.cfg.texts[k])||t(k)); }
       var html = '<div class="note" style="margin:0 0 12px">كل خانة فيها النص الحالي. امسحه واكتب الجديد، ثم اضغط «حفظ». الخانة الفارغة ترجع للنص الأصلي.</div>';
