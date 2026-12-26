@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 45 -->
+<head><!-- build 46 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -59,6 +59,7 @@
   .emo.open{display:grid}
   .emo button{border:0;background:none;font-size:26px;padding:4px;cursor:pointer}
   .viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:50}
+  .vdl{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border:none;border-radius:24px;background:#fff;color:#111;font:inherit;font-size:16px;font-weight:700;z-index:51}
   .viewer img{max-width:100%;max-height:100%}
   .row{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line);cursor:pointer;background:#fff}
   .row:last-child{border-bottom:0}
@@ -325,10 +326,27 @@ function compress(file){
 var imgCache = {};
 document.addEventListener("click", function(e){ var el = e.target;
   if(el && el.tagName==="IMG" && (el.classList.contains("avc") || (el.parentNode && el.parentNode.classList && el.parentNode.classList.contains("av") && el.closest && el.closest(".chat .top")))){ viewer(el.src); } });
-function viewer(src){
+function saveImg(src){
+  try{
+    if(window.SayApp && SayApp.saveImage){ SayApp.saveImage(src); return; }
+    var name="sayhi-"+Date.now()+".jpg";
+    fetch(src).then(function(r){ return r.blob(); }).then(function(b){
+      var u=URL.createObjectURL(b), a=document.createElement("a");
+      a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+    }).catch(function(){ var a=document.createElement("a"); a.href=src; a.download=name; document.body.appendChild(a); a.click(); a.remove(); });
+  }catch(e){}
+}
+function viewer(src, dl){
   var v = document.createElement("div"); v.className="viewer";
   v.innerHTML = '<img alt="">'; v.firstChild.src = src;
   v.onclick = function(){ v.remove(); };
+  if(dl){
+    var b=document.createElement("button"); b.type="button"; b.className="vdl"; b.setAttribute("aria-label","تنزيل الصورة");
+    b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>تنزيل</span>';
+    b.onclick=function(e){ e.stopPropagation(); saveImg(src); };
+    v.appendChild(b);
+  }
   document.body.appendChild(v);
 }
 
@@ -412,7 +430,7 @@ function chatScreen(o){
     if(m.img){
       var im = document.createElement("img"); im.alt="صورة"; im.draggable=false; d.appendChild(im);
       var load = imgCache[m.img] ? Promise.resolve(imgCache[m.img]) : o.getImg(m.img);
-      load.then(function(data){ if(data){ imgCache[m.img]=data; var nb=nearBottom(); im.src=data; im.onload=function(){ if(nb) box.scrollTop=box.scrollHeight; }; im.onclick=function(){ viewer(data); }; } });
+      load.then(function(data){ if(data){ imgCache[m.img]=data; var nb=nearBottom(); im.src=data; im.onload=function(){ if(nb) box.scrollTop=box.scrollHeight; }; im.onclick=function(){ viewer(data, true); }; } });
     }
     if(m.body){ var s=document.createElement("div"); s.textContent=m.body; d.appendChild(s); }
     var t = document.createElement("div"); t.className="t"; t.textContent=fmt(m.at)+(m.edited?" · "+window.t("m_edited"):""); d.appendChild(t);
