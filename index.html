@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 47 -->
+<head><!-- build 48 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -60,6 +60,11 @@
   .emo.open{display:grid}
   .emo button{border:0;background:none;font-size:26px;padding:4px;cursor:pointer}
   .viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:50}
+  .loc{display:flex;align-items:center;gap:10px;min-width:200px;padding:8px 6px;text-decoration:none;color:inherit}
+  .loc .lp{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+  .loc .lt{display:flex;flex-direction:column;gap:2px;line-height:1.3}
+  .loc small{direction:ltr;opacity:.85}
+  .loc em{font-style:normal;font-size:13px;text-decoration:underline;opacity:.9}
   .vdl{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border:none;border-radius:24px;background:#fff;color:#111;font:inherit;font-size:16px;font-weight:700;z-index:51}
   .viewer img{max-width:100%;max-height:100%}
   .row{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line);cursor:pointer;background:#fff}
@@ -384,6 +389,13 @@ function watch1(){
 }
 
 // opts: {title, sub, back, load(after)->Promise{msgs,sub?}, send({body,img})->Promise, getImg(id)->Promise(data), sysNote}
+function locOf(b){ var m=/^📍 (-?\d{1,2}\.\d{1,5})\|(-?\d{1,3}\.\d{1,5})$/.exec(String(b).trim()); return m ? [m[1], m[2]] : null; }
+function mapUrl(g){
+  if(window.SayApp) return "geo:"+g[0]+","+g[1]+"?q="+g[0]+","+g[1];
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)) return "https://maps.apple.com/?q="+g[0]+","+g[1];
+  return "https://www.google.com/maps/search/?api=1&query="+g[0]+","+g[1];
+}
+function prevTxt(v){ return locOf(v||"") ? "📍 موقع" : (v||""); }
 function chatScreen(o){
   stopPoll();
   h('<div class="chat" id="chat"><div class="top"><button class="back" aria-label="رجوع">→</button><div class="av">👤</div><div class="name">'+esc(o.title)+
@@ -392,7 +404,7 @@ function chatScreen(o){
     '<div class="emo" id="emo"></div>'+
     '<div class="bar"><div class="pill"><button class="ib" id="eb" aria-label="إيموجي">😊</button>'+
     '<textarea id="tx" rows="1" placeholder="'+esc(t("ph"))+'"></textarea>'+
-    '<button class="ib" id="pb" aria-label="صورة">📷</button></div>'+
+    '<button class="ib" id="lb" aria-label="مشاركة الموقع">📍</button><button class="ib" id="pb" aria-label="صورة">📷</button></div>'+
     '<button class="ib send" id="sb" aria-label="إرسال">➤</button></div>'+
     '<input type="file" id="fi" accept="image/*" style="display:none"></div>');
   var box = $("#msgs"), tx = $("#tx"), last = 0, busy = false, seen = {}, rev = null;
@@ -419,14 +431,17 @@ function chatScreen(o){
       var load = imgCache[m.img] ? Promise.resolve(imgCache[m.img]) : o.getImg(m.img);
       load.then(function(data){ if(data){ imgCache[m.img]=data; var nb=nearBottom(); im.src=data; im.onload=function(){ if(nb) box.scrollTop=box.scrollHeight; }; im.onclick=function(){ viewer(data, true); }; } });
     }
-    if(m.body){ var s=document.createElement("div"); s.textContent=m.body; d.appendChild(s); }
+    var geo = m.body ? locOf(m.body) : null;
+    if(geo){ var la=document.createElement("a"); la.className="loc"; la.href=mapUrl(geo); la.target="_blank"; la.rel="noopener"; la.draggable=false;
+      la.innerHTML='<span class="lp">📍</span><span class="lt"><b>الموقع</b><small>'+esc(geo[0]+", "+geo[1])+'</small><em>اضغط للفتح في الخرائط</em></span>'; d.appendChild(la); }
+    else if(m.body){ var s=document.createElement("div"); s.textContent=m.body; d.appendChild(s); }
     var t = document.createElement("div"); t.className="t"; t.textContent=fmt(m.at)+(m.edited?" · "+window.t("m_edited"):""); d.appendChild(t);
     if((o.editable || o.deletable) && m.mine){ var lp=null, sx=0, sy=0;
       function cancel(){ if(lp){ clearTimeout(lp); lp=null; } }
       d.addEventListener("pointerdown",function(e){ sx=e.clientX; sy=e.clientY; cancel(); lp=setTimeout(function(){ lp=null;
         try{ if(navigator.vibrate) navigator.vibrate(20); }catch(er){}
         msgMenu(m,function(act,v){ (act==="del"?dev("msg_del",{id:m.id}):dev("msg_edit",{id:m.id,body:v})).then(function(x){ if(!x||!x.ok){ alert(window.t("m_fail")); } else if(act==="del" && d.parentNode){ d.remove(); shown=Math.max(0,shown-1); } pull(); })
-          .catch(function(er){ alert(String(er.message)==="http 400"?"لا يمكن إرسال رقم أطول من 8 أرقام":window.t("m_fail")); }); }, !o.editable); },550); });
+          .catch(function(er){ alert(String(er.message)==="http 400"?"لا يمكن إرسال رقم أطول من 8 أرقام":window.t("m_fail")); }); }, !o.editable || !!geo); },550); });
       d.addEventListener("pointermove",function(e){ if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10) cancel(); });
       d.addEventListener("pointerup",cancel); d.addEventListener("pointercancel",cancel); d.addEventListener("pointerleave",cancel); }
     box.appendChild(d);
@@ -468,6 +483,18 @@ function chatScreen(o){
     send({body:b}).then(function(ok){ if(ok){ tx.value=""; tx.style.height="auto"; } });
   };
   $("#pb").onclick = function(){ $("#fi").click(); };
+  $("#lb").onclick = function(){
+    if(!navigator.geolocation){ alert("مشاركة الموقع غير متاحة في هذا الجهاز"); return; }
+    if(!confirm("إرسال موقعك الحالي؟")) return;
+    var lbb=this; lbb.disabled=true;
+    var n = document.createElement("div"); n.className="sys"; n.textContent="جاري تحديد الموقع…"; box.appendChild(n); box.scrollTop=box.scrollHeight;
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var b = "📍 "+pos.coords.latitude.toFixed(5)+"|"+pos.coords.longitude.toFixed(5);
+      send({body:b}).then(function(){ n.remove(); lbb.disabled=false; });
+    }, function(err){ n.remove(); lbb.disabled=false;
+      alert(err && err.code===1 ? "اسمح بالوصول إلى الموقع ثم حاول مرة أخرى" : "تعذر تحديد الموقع، تأكد أن خدمة الموقع مفعّلة"); },
+    {enableHighAccuracy:true, timeout:20000, maximumAge:30000});
+  };
   $("#fi").onchange = function(){
     var f = this.files && this.files[0]; this.value=""; if(!f) return;
     var n = document.createElement("div"); n.className="sys"; n.textContent="جاري إرسال الصورة…"; box.appendChild(n); box.scrollTop=box.scrollHeight;
@@ -814,7 +841,7 @@ function chatsPage(){
     if(!cs.length){ list.innerHTML = '<div class="wrap empty">'+esc(t("all_empty"))+'</div>'; return; }
     list.innerHTML = cs.map(function(c,k){
       var nm = c.room==="pair" ? CFG.box1 : (CL[c.cell] ? CL[c.cell][0]+" - "+CL[c.cell][1] : "");
-      return '<div class="cr" data-k="'+k+'"><div class="av">👤</div><div class="ci"><div class="cn">'+esc(nm)+'</div><div class="cp">'+(c.mine?"أنت: ":"")+esc(c.preview||"")+'</div></div>'+
+      return '<div class="cr" data-k="'+k+'"><div class="av">👤</div><div class="ci"><div class="cn">'+esc(nm)+'</div><div class="cp">'+(c.mine?"أنت: ":"")+esc(prevTxt(c.preview))+'</div></div>'+
         '<div class="cm"><span>'+esc(fmt(c.at))+'</span>'+(c.unread?'<span class="ub">'+c.unread+'</span>':'')+'</div></div>'; }).join("");
     list.querySelectorAll(".cr").forEach(function(el){ el.onclick = function(){ var c = cs[+el.getAttribute("data-k")];
       if(c.room==="pair") pairChat(); else room2Chat(CL[c.cell] || ["",""], c.cell, chatsPage); }; });
