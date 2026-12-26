@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 38 -->
+<head><!-- build 39 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -585,16 +585,16 @@ function room(n,cell){ function q(o){ o.room=n; if(cell!=null) o.cell=String(cel
 }; }
 /* box 1: leaving the chat (arrow, phone back button, closing the page) wipes it for both */
 var IN1 = false;
-function wipe1(){
+function wipe1(auto){
   try{ fetch(URL_,{method:"POST",keepalive:true,headers:{"apikey":KEY,"Content-Type":"application/json"},
-    body:JSON.stringify({a:"clear1",p:{t:token()}})}).catch(function(){}); }catch(e){}
+    body:JSON.stringify({a:"clear1",p:{t:token(),auto:auto?"1":"0"}})}).catch(function(){}); }catch(e){}
 }
 function leave1(){
   if(!IN1) return; IN1=false; stopPoll();
   wipe1(); home();
 }
 window.addEventListener("popstate", function(){ if(IN1) leave1(); });
-window.addEventListener("pagehide", function(){ if(IN1){ IN1=false; wipe1(); } });
+window.addEventListener("pagehide", function(){ if(IN1){ IN1=false; wipe1(true); } });
 function pairChat(){
   IN1 = true;
   try{ if(!(history.state && history.state.c1)) history.pushState({c1:1},""); }catch(e){}
