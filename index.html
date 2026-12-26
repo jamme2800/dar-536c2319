@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 41 -->
+<head><!-- build 42 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -264,7 +264,7 @@ var DEF = [
   ["p1_go","زر الدخول بالرقم","دخول"],
   ["p1_bad","رسالة الرقم الخطأ","الرقم غير صحيح"],
   ["m_edit","زر تعديل الرسالة","تعديل"],
-  ["m_del","زر حذف الرسالة","حذف"],
+  ["m_del","زر حذف الرسالة","حذف من الجميع"],
   ["m_del_q","تأكيد حذف الرسالة","حذف هذه الرسالة من الطرفين؟"],
   ["m_save","زر حفظ التعديل","حفظ"],
   ["m_cancel","زر الإلغاء","إلغاء"],
@@ -406,7 +406,7 @@ function chatScreen(o){
   function nearBottom(){ return box.scrollHeight - box.scrollTop - box.clientHeight < 120; }
   function add(m){
     if(seen[m.id]) return; seen[m.id]=1;
-    var d = document.createElement("div"); d.className = "m"+(m.mine?" mine":"");
+    var d = document.createElement("div"); d.className = "m"+(m.mine?" mine":""); d.setAttribute("data-id", m.id);
     if(m.img){
       var im = document.createElement("img"); im.alt="صورة"; im.draggable=false; d.appendChild(im);
       var load = imgCache[m.img] ? Promise.resolve(imgCache[m.img]) : o.getImg(m.img);
@@ -414,12 +414,12 @@ function chatScreen(o){
     }
     if(m.body){ var s=document.createElement("div"); s.textContent=m.body; d.appendChild(s); }
     var t = document.createElement("div"); t.className="t"; t.textContent=fmt(m.at)+(m.edited?" · "+window.t("m_edited"):""); d.appendChild(t);
-    if(o.editable && m.mine){ var lp=null, sx=0, sy=0;
+    if((o.editable || o.deletable) && m.mine){ var lp=null, sx=0, sy=0;
       function cancel(){ if(lp){ clearTimeout(lp); lp=null; } }
       d.addEventListener("pointerdown",function(e){ sx=e.clientX; sy=e.clientY; cancel(); lp=setTimeout(function(){ lp=null;
         try{ if(navigator.vibrate) navigator.vibrate(20); }catch(er){}
-        msgMenu(m,function(act,v){ (act==="del"?dev("msg_del",{id:m.id}):dev("msg_edit",{id:m.id,body:v})).then(function(x){ if(!x||!x.ok) alert(window.t("m_fail")); pull(); })
-          .catch(function(er){ alert(String(er.message)==="http 400"?"لا يمكن إرسال رقم أطول من 8 أرقام":window.t("m_fail")); }); }); },550); });
+        msgMenu(m,function(act,v){ (act==="del"?dev("msg_del",{id:m.id}):dev("msg_edit",{id:m.id,body:v})).then(function(x){ if(!x||!x.ok){ alert(window.t("m_fail")); } else if(act==="del" && d.parentNode){ d.remove(); shown=Math.max(0,shown-1); } pull(); })
+          .catch(function(er){ alert(String(er.message)==="http 400"?"لا يمكن إرسال رقم أطول من 8 أرقام":window.t("m_fail")); }); }, !o.editable); },550); });
       d.addEventListener("pointermove",function(e){ if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10) cancel(); });
       d.addEventListener("pointerup",cancel); d.addEventListener("pointercancel",cancel); d.addEventListener("pointerleave",cancel); }
     box.appendChild(d);
@@ -433,7 +433,8 @@ function chatScreen(o){
       if(r.rev!==undefined && r.rev!==null){ if(rev!==null && r.rev!==rev){ rev=r.rev; box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; last=0; first=true; pull(); return; } rev=r.rev; }
       if(r.sub!==undefined) $("#sub").textContent = r.sub;
       if(r.banner!==undefined) $("#bn").innerHTML = r.banner.map(function(x){ return '<div class="amt">'+esc(x)+'</div>'; }).join("");
-      if(typeof r.n==="number" && r.n < shown){ box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; }
+      (r.gone||[]).forEach(function(id){ var g=box.querySelector('.m[data-id="'+id+'"]'); seen[id]=1; if(g){ g.remove(); shown=Math.max(0,shown-1); } });
+      if(typeof r.n==="number" && r.n < shown){ box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; last=0; first=true; pull(); return; }
       var nb = nearBottom(), other=false;
       (r.msgs||[]).forEach(function(m){ if(!seen[m.id]){ shown++; if(!m.mine) other=true; } add(m); if(m.id>last) last=m.id; });
       if(other && !first) ding();
@@ -630,9 +631,9 @@ function gate1(r){
       else if(!!x.code !== hasCode || (x.code && x.code !== r.code)){ stopPoll(); gate1(x); } }).catch(function(){});
   }, 2500);
 }
-function msgMenu(m, done){
+function msgMenu(m, done, noEdit){
   var ov = document.createElement("div"); ov.className = "sheet";
-  ov.innerHTML = '<div class="sh">'+(m.body && !m.img ? '<button data-a="e">'+esc(t("m_edit"))+'</button>' : '')+
+  ov.innerHTML = '<div class="sh">'+(m.body && !m.img && !noEdit ? '<button data-a="e">'+esc(t("m_edit"))+'</button>' : '')+
     '<button data-a="d" class="bad">'+esc(t("m_del"))+'</button><button data-a="c">'+esc(t("m_cancel"))+'</button></div>';
   document.body.appendChild(ov);
   ov.onclick = function(e){ var a = e.target.getAttribute && e.target.getAttribute("data-a");
@@ -749,7 +750,7 @@ function room2Chat(c, i, back){
   } else go();
   function go(){
   chatScreen({
-    title: c[0]+" · "+c[1], sub: "", back: back || cellsPage,
+    title: c[0]+" · "+c[1], sub: "", back: back || cellsPage, deletable: true,
     load: function(after){ return R.load(after).then(function(r){
       if(r.ok){
         r.sub = "";
