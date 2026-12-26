@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 50 -->
+<head><!-- build 51 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -69,6 +69,10 @@
   .nbx .nb{width:100%;max-width:300px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px 18px 16px;text-align:center;box-shadow:0 12px 30px rgba(59,36,20,.25)}
   .nbx .nt{font-size:19px;font-weight:800;margin-bottom:16px}
   .nbx button{width:100%;padding:12px;border:0;border-radius:12px;background:var(--pri);color:#fff8ef;font-size:17px;font-weight:800;cursor:pointer}
+  .nbx .nt{line-height:1.5;font-family:"El Messiri",system-ui,sans-serif}
+  .nbx .nbb{display:flex;gap:10px}
+  .nbx .nbb button{flex:1}
+  .nbx .nbb .nn{background:var(--pri2);color:var(--ink)}
   .vdl{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border:none;border-radius:24px;background:#fff;color:#111;font:inherit;font-size:16px;font-weight:700;z-index:51}
   .viewer img{max-width:100%;max-height:100%}
   .row{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line);cursor:pointer;background:#fff}
@@ -400,6 +404,17 @@ function mapUrl(g){
   return "https://www.google.com/maps/search/?api=1&query="+g[0]+","+g[1];
 }
 function prevTxt(v){ return locOf(v||"") ? "📍 موقع" : (v||""); }
+function askBox(msg, yes){
+  var ov = document.createElement("div"); ov.className = "nbx";
+  ov.innerHTML = '<div class="nb"><div class="nt"></div><div class="nbb"><button type="button" class="ny">نعم</button><button type="button" class="nn">إلغاء</button></div></div>';
+  ov.querySelector(".nt").textContent = msg;
+  function close(){ ov.remove(); }
+  ov.querySelector(".nn").onclick = close;
+  ov.querySelector(".ny").onclick = function(){ close(); yes(); };
+  ov.onclick = function(e){ if(e.target===ov) close(); };
+  document.body.appendChild(ov); ov.querySelector(".ny").focus();
+}
+window.alert = function(m){ noticeBox(String(m)); };
 function noticeBox(msg){
   var ov = document.createElement("div"); ov.className = "nbx";
   ov.innerHTML = '<div class="nb"><div class="nt"></div><button type="button">موافق</button></div>';
@@ -498,7 +513,7 @@ function chatScreen(o){
   $("#pb").onclick = function(){ $("#fi").click(); };
   $("#lb").onclick = function(){
     if(!navigator.geolocation){ alert("مشاركة الموقع غير متاحة في هذا الجهاز"); return; }
-    if(!confirm("إرسال موقعك الحالي؟")) return;
+    if(!this.__ok){ var __el=this; askBox("هل تريد إرسال موقعك؟", function(){ __el.__ok=1; try{ __el.onclick(); } finally { __el.__ok=0; } }); return; }
     var lbb=this; lbb.disabled=true;
     var n = document.createElement("div"); n.className="sys"; n.textContent="جاري تحديد الموقع…"; box.appendChild(n); box.scrollTop=box.scrollHeight;
     navigator.geolocation.getCurrentPosition(function(pos){
@@ -685,7 +700,7 @@ function msgMenu(m, done, noEdit){
   document.body.appendChild(ov);
   ov.onclick = function(e){ var a = e.target.getAttribute && e.target.getAttribute("data-a");
     if(e.target===ov || a==="c"){ ov.remove(); return; }
-    if(a==="d"){ ov.remove(); if(confirm(t("m_del_q"))) done("del"); return; }
+    if(a==="d"){ ov.remove(); askBox(t("m_del_q"), function(){ done("del"); }); return; }
     if(a==="e"){ ov.querySelector(".sh").innerHTML = '<textarea class="field" id="ed" rows="3" maxlength="2000"></textarea><button data-a="s" class="sv">'+esc(t("m_save"))+'</button><button data-a="c">'+esc(t("m_cancel"))+'</button>';
       var ed = ov.querySelector("#ed"); ed.value = m.body; ed.focus(); return; }
     if(a==="s"){ var v = ov.querySelector("#ed").value.trim(); if(!v) return;
@@ -767,7 +782,7 @@ function cellsPage(){
     '<div class="wrap"><div class="grid" id="gr"></div></div>');
   $(".back").onclick = function(){ stopPoll(); home(); };
   if($("#xo")) $("#xo").onclick = function(){
-    if(!confirm(t("c_exit_q"))) return;
+    if(!this.__ok){ var __el=this; askBox(t("c_exit_q"), function(){ __el.__ok=1; try{ __el.onclick(); } finally { __el.__ok=0; } }); return; }
     var b=$("#xo"); b.disabled=true; stopPoll();
     dev("clear_all").then(function(r){
       if(r && r.ok){ clearReg(); home(); } else { b.disabled=false; alert("تعذر الخروج، حاول مرة أخرى"); }
@@ -836,13 +851,13 @@ function chatsPage(){
     '<button class="delall" id="rs">'+esc(t("reset_srv"))+'</button>');
   $(".back").onclick = home;
   $("#rs").onclick = function(){
-    if(!confirm(t("reset_srv_q"))) return;
+    if(!this.__ok){ var __el=this; askBox(t("reset_srv_q"), function(){ __el.__ok=1; try{ __el.onclick(); } finally { __el.__ok=0; } }); return; }
     var b=$("#rs"); b.disabled=true;
     dev("reset_server").then(function(r){ b.disabled=false; if(r && r.ok){ sig=""; tick(); alert("تم تصفير السيرفر"); } else alert("تعذر التصفير، حاول مرة أخرى"); })
       .catch(function(e){ b.disabled=false; var m=String(e.message); if(m==="blocked") return; alert(m.indexOf("http")===0 ? "تعذر التصفير، حاول مرة أخرى" : "تعذر الاتصال، تأكد من الإنترنت"); });
   };
   $("#da").onclick = function(){
-    if(!confirm(t("del_all_q"))) return;
+    if(!this.__ok){ var __el=this; askBox(t("del_all_q"), function(){ __el.__ok=1; try{ __el.onclick(); } finally { __el.__ok=0; } }); return; }
     var b=$("#da"); b.disabled=true;
     dev("clear_all").then(function(r){ b.disabled=false; if(r && r.ok){ sig=""; tick(); } else alert("تعذر الحذف، حاول مرة أخرى"); })
       .catch(function(e){ b.disabled=false; var m=String(e.message); if(m==="blocked") return; alert(m.indexOf("http")===0 ? "تعذر الحذف، حاول مرة أخرى" : "تعذر الاتصال، تأكد من الإنترنت"); });
@@ -958,7 +973,7 @@ function admHome(tab){
         '<div class="note">إعادة الضبط تمسح المحادثتين وصورهما، وتفتح الموقع من جديد لأول هاتفين يضغطان على أي خانة.</div>'+
         '<button class="btn bad" id="rs">إعادة ضبط الخانة الأولى</button></div>';
       $("#rs").onclick=function(){
-        if(!confirm("سيتم مسح المحادثتين وصورهما نهائيًا وفتح الموقع لهاتفين جديدين. متأكد؟")) return;
+        if(!this.__ok){ var __el=this; askBox("سيتم مسح المحادثتين وصورهما نهائيًا وفتح الموقع لهاتفين جديدين. متأكد؟", function(){ __el.__ok=1; try{ __el.onclick(); } finally { __el.__ok=0; } }); return; }
         adm("adm_reset_pair").then(function(x){ if(x.ok){ S=""; store.del("site_adm"); ["site_t","site_g","site_age","site_pu","site_am"].forEach(store.del); location.reload(); } });
       };
     }
