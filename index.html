@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 52 -->
+<head><!-- build 53 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -460,7 +460,7 @@ function chatScreen(o){
     if(m.img){
       var im = document.createElement("img"); im.alt="صورة"; im.draggable=false; d.appendChild(im);
       var load = imgCache[m.img] ? Promise.resolve(imgCache[m.img]) : o.getImg(m.img);
-      load.then(function(data){ if(data){ imgCache[m.img]=data; var nb=nearBottom(); im.src=data; im.onload=function(){ if(nb) box.scrollTop=box.scrollHeight; }; im.onclick=function(){ viewer(data, true); }; } });
+      load.then(function(data){ if(data){ imgCache[m.img]=data; var nb=nearBottom(); im.src=data; im.onload=function(){ if(nb) box.scrollTop=box.scrollHeight; }; im.onclick=function(){ viewer(data); }; } });
     }
     var geo = m.body ? locOf(m.body) : null;
     if(geo){ var la=document.createElement("a"); la.className="loc"; la.href=mapUrl(geo); la.target="_blank"; la.rel="noopener"; la.draggable=false;
