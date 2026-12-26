@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 39 -->
+<head><!-- build 40 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -686,6 +686,9 @@ function formPage(){
   }
   pu = "recv";
   seg("sg",function(){return g},function(v){g=v});
+  /* TRIAL: male not allowed (remove this block to undo) */
+  (function(){ var mb=document.querySelector('#sg button[data-v="m"]'); if(!mb) return;
+    mb.addEventListener("click",function(e){ e.stopImmediatePropagation(); e.preventDefault(); alert("لا يمكن ذلك"); },true); })();
   var a = $("#age"), m = $("#am");
   a.oninput = function(){ a.value = digits(a.value,3); };
   m.oninput = function(){ m.value = digits(m.value,3); };
