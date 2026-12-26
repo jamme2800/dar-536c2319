@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 51 -->
+<head><!-- build 52 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -65,6 +65,9 @@
   .loc .lt{display:flex;flex-direction:column;gap:2px;line-height:1.3}
   .loc small{direction:ltr;opacity:.85}
   .loc em{font-style:normal;font-size:13px;text-decoration:underline;opacity:.9}
+  .msgs .m{position:relative}
+  .msgs .m .cd{position:absolute;top:-10px;left:-6px;background:#1f9d55;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:10px;direction:ltr;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:2;pointer-events:none}
+  .msgs .m.mine .cd{left:auto;right:-6px}
   .nbx{position:fixed;inset:0;background:rgba(59,36,20,.45);z-index:160;display:flex;align-items:center;justify-content:center;padding:24px}
   .nbx .nb{width:100%;max-width:300px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px 18px 16px;text-align:center;box-shadow:0 12px 30px rgba(59,36,20,.25)}
   .nbx .nt{font-size:19px;font-weight:800;margin-bottom:16px}
@@ -487,12 +490,34 @@ function chatScreen(o){
       if(typeof r.n==="number" && r.n < shown){ box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; last=0; first=true; pull(); return; }
       var nb = nearBottom(), other=false;
       (r.msgs||[]).forEach(function(m){ if(!seen[m.id]){ shown++; if(!m.mine) other=true; } add(m); if(m.id>last) last=m.id; });
+      markPend(r.pend);
       if(other && !first) ding();
       first = false;
       if(o.onSeen) o.onSeen(last);
       if(nb && (r.msgs||[]).length) box.scrollTop = box.scrollHeight;
     }).catch(function(){ busy=false; });
   }
+  var pendAt = {};
+  function markPend(list){
+    var now = Date.now(), keep = {};
+    (list||[]).forEach(function(q){ keep[q.id]=1; pendAt[q.id] = {end: now + q.left*1000, run: !!q.run, left: q.left}; });
+    Object.keys(pendAt).forEach(function(id){ if(!keep[id]) delete pendAt[id]; });
+    tickPend();
+  }
+  function fmtLeft(x){ x = Math.max(0, Math.ceil(x)); var hh = Math.floor(x/3600), mm = Math.floor(x%3600/60), ss = x%60;
+    function z(n){ return n<10 ? "0"+n : ""+n; } return hh ? hh+":"+z(mm)+":"+z(ss) : mm+":"+z(ss); }
+  function tickPend(){
+    if(!document.body.contains(box)){ clearInterval(pendTimer); return; }
+    Object.keys(pendAt).forEach(function(id){
+      var el = box.querySelector('.m[data-id="'+id+'"]'); if(!el) return;
+      var q = pendAt[id], left = q.run ? (q.end - Date.now())/1000 : q.left;
+      if(q.run && left <= 0){ el.remove(); shown = Math.max(0, shown-1); delete pendAt[id]; return; }
+      var c = el.querySelector(".cd"); if(!c){ c = document.createElement("span"); c.className = "cd"; el.appendChild(c); }
+      c.textContent = "⏳ " + fmtLeft(left);
+    });
+    box.querySelectorAll(".m .cd").forEach(function(c){ if(!pendAt[c.parentNode.getAttribute("data-id")]) c.remove(); });
+  }
+  var pendTimer = setInterval(tickPend, 1000);
   function send(p){
     $("#sb").disabled = true;
     return o.send(p).then(function(r){
