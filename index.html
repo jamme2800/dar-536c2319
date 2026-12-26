@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 42 -->
+<head><!-- build 43 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -742,6 +742,12 @@ function cellsPage(){
   function tick(){ dev("chats").then(function(r){ if(r && r.ok) draw(r.chats||[]); }).catch(function(){}); }
   tick(); timer = setInterval(tick, 4000);
 }
+var CAV = {};
+function cellAvSet(u){ var av = document.querySelector(".chat .top .av"); if(!av) return;
+  if(u && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)){ av.innerHTML = '<img alt="" src="'+u+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">'; }
+  else av.textContent = "👤"; }
+function cellAv(i){ if(CAV[i]!==undefined) cellAvSet(CAV[i]);
+  dev("cell_av",{cell:String(i)}).then(function(r){ if(r && r.ok){ CAV[i] = r.img || ""; cellAvSet(CAV[i]); } }).catch(function(){}); }
 function room2Chat(c, i, back){
   var R = room("2", i);
   var nm = store.get("site_nm"), wl = store.get("site_wl"), am = store.get("site_am");
@@ -763,6 +769,7 @@ function room2Chat(c, i, back){
     send: R.send, getImg: R.getImg,
     onExit: function(){ stopPoll(); (back || cellsPage)(); }
   });
+  cellAv(i);
   }
 }
 function clearReg(){
