@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 57 -->
+<head><!-- build 58 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -154,6 +154,10 @@
   .cell.has b{color:var(--pri)}
   .cell span,.row .l2,.cr .cp,.cr .cm,.empty,.note,.gear,.top .sub{color:var(--mute)}
   .cell .cu{background:var(--teal);color:#fff}
+  .cell b{padding:0 58px}
+  .cell .lm{padding:0 58px}
+  .cell .cav{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;margin:0}
+  .cell .cav img{width:100%;height:100%;object-fit:cover;display:block}
   .cr{border-radius:16px}
   .row{border-radius:14px;margin-bottom:8px}
   .row .av,.cr .av{background:#efe1c8;color:var(--pri)}
@@ -826,24 +830,26 @@ function cellsPage(){
       if(r && r.ok){ clearReg(); home(); } else { b.disabled=false; alert("تعذر الخروج، حاول مرة أخرى"); }
     }).catch(function(){ b.disabled=false; alert("تعذر الاتصال، تأكد من الإنترنت"); });
   };
-  var gr = $("#gr"), sig = null;
+  var gr = $("#gr"), sig = null, lastCs = [];
+  function avHtml(i){ var u = CAV[i]; return '<span class="cav">'+(u && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) ? '<img alt="" src="'+u+'">' : '👤')+'</span>'; }
   function draw(cs){
-    if(!document.body.contains(gr)) return;
-    var s2 = JSON.stringify(cs); if(s2===sig) return; sig = s2;
+    if(!document.body.contains(gr)) return; lastCs = cs;
+    var s2 = JSON.stringify(cs)+'|'+CAVS_STAMP; if(s2===sig) return; sig = s2;
     var info = {}, order = [];
     cs.forEach(function(c){ if(c.cell!=null && CL[c.cell] && !info[c.cell]){ info[c.cell]=c; order.push(c.cell); } });
     CL.forEach(function(c,i){ if(!info[i]) order.push(i); });
     gr.innerHTML = order.map(function(i){ var c = CL[i], x = info[i];
       var lm = x && x.preview!=null ? (x.mine?"أنت: ":"")+prevTxt(x.preview) : "";
-      return '<div class="cell'+(x?' has':'')+'" data-i="'+i+'"><b>'+esc(c[0])+(c[1]?' · '+esc(c[1]):'')+'</b><span class="lm">'+(lm?esc(lm):'&nbsp;')+'</span>'+
+      return '<div class="cell'+(x?' has':'')+'" data-i="'+i+'"><b>'+esc(c[0])+(c[1]?' · '+esc(c[1]):'')+'</b><span class="lm">'+(lm?esc(lm):'&nbsp;')+'</span>'+avHtml(i)+
         (x && x.unread ? '<span class="cu">'+x.unread+'</span>' : '')+'</div>'; }).join("");
     gr.querySelectorAll(".cell").forEach(function(el){ el.onclick = function(){ var i=+el.getAttribute("data-i"); room2Chat(CL[i], i, cellsPage); }; });
   }
   draw([]);
+  dev("cell_avs",{stamp:CAVS_STAMP}).then(function(r){ if(r && r.ok && !r.same && r.avs){ for(var k=0;k<30;k++) CAV[k] = r.avs[String(k)] || ""; CAVS_STAMP = r.stamp || ""; draw(lastCs); } }).catch(function(){});
   function tick(){ dev("chats").then(function(r){ if(r && r.ok) draw(r.chats||[]); }).catch(function(){}); }
   tick(); timer = setInterval(tick, 4000);
 }
-var CAV = {};
+var CAV = {}, CAVS_STAMP = "";
 function cellAvSet(u){ var av = document.querySelector(".chat .top .av"); if(!av) return;
   if(u && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)){ av.innerHTML = '<img alt="" src="'+u+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">'; }
   else av.textContent = "👤"; }
