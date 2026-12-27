@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 56 -->
+<head><!-- build 57 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -232,13 +232,13 @@ function api(a,p){
     });
 }
 function dev(a,p){ p=p||{}; p.t=token(); p.vis=(document.visibilityState==="visible")?"1":"0"; return api(a,p).then(function(r){ if(r && r.blocked){ blank(); throw new Error("blocked"); }
+  if(r && r.error==="not_member" && a!=="join" && !window.SayApp){ serverReset(); throw new Error("blocked"); } return r; }); }
 setInterval(function(){ var k=store.get("site_t"); if(k && document.visibilityState==="visible") api("ping",{t:k,vis:"1"}).catch(function(){}); }, 20000);
 function lsTxt(ls){ if(!ls||!ls.on||!ls.at) return null; var d=Math.max(0,ls.now-ls.at); if(d<30) return t("ls_now");
   var tm=new Date(Date.now()-d*1000), now=new Date(), y=new Date(); y.setDate(y.getDate()-1);
   var hm=tm.toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"});
   var day = tm.toDateString()===now.toDateString() ? t("ls_today") : tm.toDateString()===y.toDateString() ? t("ls_yday") : tm.toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"numeric"});
   return t("ls_pre")+" "+day+" "+hm; }
-  if(r && r.error==="not_member" && a!=="join" && !window.SayApp){ serverReset(); throw new Error("blocked"); } return r; }); }
 function serverReset(){
   stopPoll(); try{ stopWatch1(); }catch(e){}
   ["site_g","site_age","site_pu","site_am","site_nm","site_wl"].forEach(function(k){ store.del(k); });
