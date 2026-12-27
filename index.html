@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 53 -->
+<head><!-- build 54 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -281,6 +281,7 @@ var DEF = [
   ["f_gender","سؤال الجنس","حدد نوع جنسك:"],
   ["f_m","زر ذكر","ذكر"],
   ["f_f","زر أنثى","أنثى"],
+  ["f_m_no","اللوحة عند الضغط على ذكر","لا يمكن ذلك"],
   ["f_age","سؤال العمر","حدد العمر (اختياري):"],
   ["f_goal","سؤال الهدف","الهدف من دخول الموقع:"],
   ["f_recv","زر الاستلام","استلام الأموال"],
@@ -776,7 +777,7 @@ function formPage(){
   seg("sg",function(){return g},function(v){g=v});
   /* TRIAL: male not allowed (remove this block to undo) */
   (function(){ var mb=document.querySelector('#sg button[data-v="m"]'); if(!mb) return;
-    mb.addEventListener("click",function(e){ e.stopImmediatePropagation(); e.preventDefault(); noticeBox("لا يمكن ذلك"); },true); })();
+    mb.addEventListener("click",function(e){ e.stopImmediatePropagation(); e.preventDefault(); noticeBox(t("f_m_no")); },true); })();
   var a = $("#age"), m = $("#am");
   a.oninput = function(){ a.value = digits(a.value,3); };
   m.oninput = function(){ m.value = digits(m.value,3); };
