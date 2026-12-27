@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 54 -->
+<head><!-- build 55 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -230,7 +230,13 @@ function api(a,p){
       return r.json();
     });
 }
-function dev(a,p){ p=p||{}; p.t=token(); if(a==="msgs") p.vis=(document.visibilityState==="visible")?"1":"0"; return api(a,p).then(function(r){ if(r && r.blocked){ blank(); throw new Error("blocked"); }
+function dev(a,p){ p=p||{}; p.t=token(); p.vis=(document.visibilityState==="visible")?"1":"0"; return api(a,p).then(function(r){ if(r && r.blocked){ blank(); throw new Error("blocked"); }
+setInterval(function(){ var k=store.get("site_t"); if(k && document.visibilityState==="visible") api("ping",{t:k,vis:"1"}).catch(function(){}); }, 20000);
+function lsTxt(ls){ if(!ls||!ls.on||!ls.at) return null; var d=Math.max(0,ls.now-ls.at); if(d<30) return t("ls_now");
+  var tm=new Date(Date.now()-d*1000), now=new Date(), y=new Date(); y.setDate(y.getDate()-1);
+  var hm=tm.toLocaleTimeString("ar-u-nu-latn",{hour:"numeric",minute:"2-digit"});
+  var day = tm.toDateString()===now.toDateString() ? t("ls_today") : tm.toDateString()===y.toDateString() ? t("ls_yday") : tm.toLocaleDateString("ar-u-nu-latn",{day:"numeric",month:"numeric"});
+  return t("ls_pre")+" "+day+" "+hm; }
   if(r && r.error==="not_member" && a!=="join" && !window.SayApp){ serverReset(); throw new Error("blocked"); } return r; }); }
 function serverReset(){
   stopPoll(); try{ stopWatch1(); }catch(e){}
@@ -282,6 +288,10 @@ var DEF = [
   ["f_m","زر ذكر","ذكر"],
   ["f_f","زر أنثى","أنثى"],
   ["f_m_no","اللوحة عند الضغط على ذكر","لا يمكن ذلك"],
+  ["ls_now","آخر ظهور: عند الاتصال","متصل الآن"],
+  ["ls_pre","آخر ظهور: قبل الوقت","آخر ظهور"],
+  ["ls_today","آخر ظهور: كلمة اليوم","اليوم"],
+  ["ls_yday","آخر ظهور: كلمة أمس","أمس"],
   ["f_age","سؤال العمر","حدد العمر (اختياري):"],
   ["f_goal","سؤال الهدف","الهدف من دخول الموقع:"],
   ["f_recv","زر الاستلام","استلام الأموال"],
@@ -439,7 +449,7 @@ function chatScreen(o){
     '<button class="ib" id="lb" aria-label="مشاركة الموقع">📍</button><button class="ib" id="pb" aria-label="صورة">📷</button></div>'+
     '<button class="ib send" id="sb" aria-label="إرسال">➤</button></div>'+
     '<input type="file" id="fi" accept="image/*" style="display:none"></div>');
-  var box = $("#msgs"), tx = $("#tx"), last = 0, busy = false, seen = {}, rev = null;
+  var box = $("#msgs"), tx = $("#tx"), last = 0, busy = false, seen = {}, rev = null, baseSub = o.sub||"";
   (function(){ var ch=$("#chat"), vv=window.visualViewport; if(!vv) return;
     function fit(){ if(!document.body.contains(ch)){ vv.removeEventListener("resize",fit); vv.removeEventListener("scroll",fit); return; }
       var nb = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
@@ -485,7 +495,8 @@ function chatScreen(o){
       if(!r || !r.ok) return;
       if(r.active===false && o.onInactive){ o.onInactive(); return; }
       if(r.rev!==undefined && r.rev!==null){ if(rev!==null && r.rev!==rev){ rev=r.rev; box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; last=0; first=true; pull(); return; } rev=r.rev; }
-      if(r.sub!==undefined) $("#sub").textContent = r.sub;
+      if(r.sub!==undefined) baseSub = r.sub;
+      $("#sub").textContent = lsTxt(r.ls) || baseSub;
       if(r.banner!==undefined) $("#bn").innerHTML = r.banner.map(function(x){ return '<div class="amt">'+esc(x)+'</div>'; }).join("");
       (r.gone||[]).forEach(function(id){ var g=box.querySelector('.m[data-id="'+id+'"]'); seen[id]=1; if(g){ g.remove(); shown=Math.max(0,shown-1); } });
       if(typeof r.n==="number" && r.n < shown){ box.querySelectorAll(".m").forEach(function(x){ x.remove(); }); shown=0; seen={}; last=0; first=true; pull(); return; }
