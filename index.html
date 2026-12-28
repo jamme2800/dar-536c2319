@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><!-- build 59 -->
+<head><!-- build 60 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#008069">
@@ -192,6 +192,7 @@
   .chat .pill .ib{color:var(--mute)}
   .chat .ib.send{background:var(--pri);color:#fff8ef;box-shadow:0 4px 12px rgba(180,83,42,.3)}
   .chat .emo,.emo{background:var(--card);border:1px solid var(--line)}
+  .lnote{margin:12px auto 0;max-width:300px;padding:0 12px;text-align:center;font-size:15px;line-height:1.7;color:var(--mute)}
   .avc{display:block;width:192px;height:192px;border-radius:50%;object-fit:cover;margin:20px auto 0;border:4px solid #1f6f6b;box-shadow:0 6px 16px rgba(138,90,42,.2)}
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea{-webkit-user-select:text;user-select:text}
@@ -293,6 +294,7 @@ var DEF = [
   ["f_m","زر ذكر","ذكر"],
   ["f_f","زر أنثى","أنثى"],
   ["f_m_no","اللوحة عند الضغط على ذكر","لا يمكن ذلك"],
+  ["logo_note","النص تحت الشعار","صفحة تجريبية مخصصة في حال فتحت لك فكل مافيها غير صحيح"],
   ["ls_now","آخر ظهور: عند الاتصال","متصل الآن"],
   ["ls_pre","آخر ظهور: قبل الوقت","آخر ظهور"],
   ["ls_today","آخر ظهور: كلمة اليوم","اليوم"],
@@ -637,6 +639,7 @@ function home(){
     (window.SayApp?'<button class="box" id="b3">'+esc(t("box_all"))+'</button>':'')+
     (ME && pushSupported()?'<button class="ntb" id="nt"></button>':'')+
     (ME && !window.SayApp && CFG.avatar && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(CFG.avatar)?'<img class="avc" alt="" src="'+CFG.avatar+'">':'')+
+    (ME && !window.SayApp && t("logo_note") ? '<p class="lnote">'+esc(t("logo_note"))+'</p>' : '')+
     (ME && window.SayApp?'<button class="gear" id="st">'+esc(t("st_btn"))+'</button>':'')+'</div>');
   if(ME && pushSupported()) ntButton();
   if(store.get("site_new1")==="1") $("#b1").classList.add("new");
@@ -964,7 +967,7 @@ function admHome(tab){
     if(tab==="cfg"){
       var COLS = {title:["عنوان الصفحة",80],box1:["اسم الخانة الأولى",60],box2:["اسم الخانة الثانية",60],box3:["عنوان صفحة الخانات الثلاثين",60],
         lbl_note:["عنوان خانة النص (فوق المبلغ)",120],lbl_amount:["عنوان خانة المبلغ",120],lbl_recv:["العبارة قبل مبلغك في المحادثة",60],lbl_other:["العبارة قبل مبلغ الطرف الآخر",60]};
-      var GROUPS = [["الصفحة الرئيسية",["title","box1","box2","box_all","all_empty","del_all","del_all_q","reset_srv","reset_srv_q","need_reg","st_btn","nt_btn","nt_on"]],
+      var GROUPS = [["الصفحة الرئيسية",["title","logo_note","box1","box2","box_all","all_empty","del_all","del_all_q","reset_srv","reset_srv_q","need_reg","st_btn","nt_btn","nt_on"]],
         ["المحادثة الخاصة",["sys1","sub_on","sub_wait","ph","p1_show","p1_wait","p1_enter","p1_go","p1_bad","m_edit","m_del","m_del_q","m_save","m_cancel","m_edited","m_fail"]],
         ["الخانة الثانية",["f_gender","f_m","f_f","f_age","f_name","f_wil","lbl_amount","f_next","c_exit","c_exit_q"]],
         ["محادثة الخانات الثلاثين",["box3","m_recv","m_from","o_req","cur"]]];
